@@ -1,0 +1,19 @@
+{
+  "name": "전문가계부 모바일",
+  "short_name": "전문가계부",
+  "description": "무서버 로컬 저장 전문가계부 (단일 HTML · IndexedDB)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f5f8",
+  "theme_color": "#1f70b8",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
