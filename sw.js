@@ -1,4 +1,4 @@
-const CACHE_NAME = "ggb-mobile-pwa-v14";
+const CACHE_NAME = "ggb-mobile-pwa-v15";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -17,14 +17,29 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
-  event.request.url.startsWith(self.location.origin) &&
+  if (!event.request.url.startsWith(self.location.origin)) return;
+
+  const isHtml = event.request.mode === "navigate" || event.request.url.endsWith("/") || event.request.url.endsWith(".html");
+  if (isHtml) {
     event.respondWith(
-      caches.match(event.request).then((cached) =>
-        cached || fetch(event.request).then((resp) => {
+      fetch(event.request, { cache: "no-store" })
+        .then((resp) => {
           const copy = resp.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
           return resp;
-        }).catch(() => caches.match("./index.html"))
-      )
+        })
+        .catch(() => caches.match(event.request).then((c) => c || caches.match("./index.html")))
     );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(event.request).then((cached) =>
+      cached || fetch(event.request).then((resp) => {
+        const copy = resp.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        return resp;
+      })
+    )
+  );
 });
