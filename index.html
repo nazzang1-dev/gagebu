@@ -510,7 +510,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v21</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v22</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -3765,8 +3765,16 @@
       const wrap = document.getElementById("rules-batch-wrap");
       const nameCol = t === "savings" ? "적금명" : (t === "insurance" ? "보험명" : "대출명");
       const amtCol = t === "loan" ? "월상환액" : "월납입액";
+      const dayCol = t === "loan" ? "상환일" : "입금일";
+      const addBtnLabel = t === "loan" ? "고정상환 추가" : "고정납입 추가";
       const items = dbState.recurring_rules.filter((r) => r.type === t);
       const activeAccs = dbState.accounts.filter((a) => a.active !== false);
+      const targetAccs = activeAccs.filter((a) => a.type === t);
+      const targetDatalist = targetAccs.map((a) => `<option value="${a.name}"></option>`).join("");
+      const addAccOpts = '<option value="">선 택</option>' + activeAccs.map((a) => `<option value="${a.id}">${a.name}</option>`).join("");
+      let addDayOpts = "";
+      for (let d = 1; d <= 31; d++) addDayOpts += `<option value="${d}">${d} 일</option>`;
+      const todayIso = new Date().toISOString().slice(0, 10);
 
       const rowsHtml = items.map((r, idx) => {
         const accOpts = '<option value="">선 택</option>' + activeAccs.map((a) =>
@@ -3796,9 +3804,22 @@
       }).join("");
 
       wrap.innerHTML = `
+        <form id="rb-add-form" class="form-grid" style="margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+          <label>${nameCol}
+            <input id="rb-add-name" list="rb-add-name-list" required placeholder="${nameCol} 입력 또는 선택" />
+            <datalist id="rb-add-name-list">${targetDatalist}</datalist>
+          </label>
+          <label>지출원 <select id="rb-add-acc">${addAccOpts}</select></label>
+          <label>${dayCol} <select id="rb-add-day">${addDayOpts}</select></label>
+          <label>${amtCol}(원) <input id="rb-add-amt" type="text" inputmode="numeric" class="money-input" style="text-align:right;" placeholder="미확정 시 0" /></label>
+          <label>시작일 <input id="rb-add-start" type="date" value="${todayIso}" /></label>
+          <div style="display:flex; align-items:flex-end;">
+            <button type="submit" id="rb-add-btn" class="btn-lime">${addBtnLabel}</button>
+          </div>
+        </form>
         <table class="data-table">
           <thead>
-            <tr><th>No.</th><th>선택</th><th>${nameCol}</th><th>지출원</th><th>입금일</th><th class="num">${amtCol}</th><th>시작일</th><th>사용설정</th></tr>
+            <tr><th>No.</th><th>선택</th><th>${nameCol}</th><th>지출원</th><th>${dayCol}</th><th class="num">${amtCol}</th><th>시작일</th><th>사용설정</th></tr>
           </thead>
           <tbody>${rowsHtml || '<tr><td colspan="8" style="text-align:center;" class="muted">항목이 없습니다.</td></tr>'}</tbody>
         </table>
@@ -3809,6 +3830,31 @@
           </div>
           <button type="button" id="rb-save-selected" class="btn-lime">선택된 목록 수정</button>
         </div>`;
+
+      document.getElementById("rb-add-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = document.getElementById("rb-add-name").value.trim();
+        if (!name) return;
+        const amt = parseMoney(document.getElementById("rb-add-amt").value);
+        const matchedTarget = dbState.accounts.find((a) => a.type === t && a.name === name)
+          || dbState.accounts.find((a) => a.name === name);
+        dbState.recurring_rules.push({
+          id: newId("rule_" + t),
+          type: t,
+          name,
+          day_of_month: Number(document.getElementById("rb-add-day").value || 1),
+          default_amount: amt === 0 ? null : amt,
+          from_account_id: document.getElementById("rb-add-acc").value || null,
+          to_account_id: matchedTarget ? matchedTarget.id : null,
+          payment_method: "bank",
+          starts_on: document.getElementById("rb-add-start").value || null,
+          ends_on: null,
+          active: true,
+          holiday_policy: "keep",
+        });
+        await saveState();
+        renderCurrentView();
+      });
 
       document.getElementById("rb-sel-all").addEventListener("click", () => {
         wrap.querySelectorAll(".rb-chk").forEach((c) => c.checked = true);
