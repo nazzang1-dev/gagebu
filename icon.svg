@@ -1,8 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#1f70b8"/>
-  <rect x="88" y="96" width="336" height="320" rx="28" fill="#ffffff"/>
-  <rect x="88" y="96" width="336" height="72" rx="28" fill="#0f4f8a"/>
-  <text x="256" y="144" text-anchor="middle" font-family="sans-serif" font-size="34" font-weight="700" fill="#ffffff">전문가계부</text>
-  <text x="256" y="295" text-anchor="middle" font-family="sans-serif" font-size="120" font-weight="800" fill="#1f70b8">₩</text>
-  <rect x="132" y="346" width="248" height="24" rx="12" fill="#84cc16"/>
+  <rect width="512" height="512" fill="#ffffff"/>
+  <rect width="512" height="184" fill="#1f70b8"/>
+  <text x="256" y="138" text-anchor="middle" font-family="sans-serif" font-size="60" font-weight="800" fill="#ffffff">전문가계부</text>
+  <text x="256" y="368" text-anchor="middle" font-family="sans-serif" font-size="185" font-weight="800" fill="#1f70b8">₩</text>
+  <rect x="102" y="398" width="308" height="34" rx="17" fill="#84cc16"/>
 </svg>
