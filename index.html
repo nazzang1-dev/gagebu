@@ -510,7 +510,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v27</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v30</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -4979,14 +4979,33 @@
     }
 
     function setupEvents() {
+      function goTodayMain() {
+        const td = new Date();
+        const todayIso = `${td.getFullYear()}-${String(td.getMonth() + 1).padStart(2, "0")}-${String(td.getDate()).padStart(2, "0")}`;
+        ui.month = todayIso.slice(0, 7);
+        ui.balanceAsOfDate = todayIso;
+        switchView("main", "main");
+      }
       document.querySelectorAll("[data-view]").forEach((el) => {
         el.addEventListener("click", () => {
-          if (el.dataset.view === "main") switchView("main", "main");
-          else switchView(el.dataset.view);
+          if (el.dataset.view === "main") {
+            if (el.classList.contains("side-btn")) goTodayMain();
+            else switchView("main", "main");
+          } else {
+            switchView(el.dataset.view);
+          }
         });
       });
       document.querySelectorAll("[data-entry]").forEach((el) => {
-        el.addEventListener("click", () => switchView("main", el.dataset.entry));
+        el.addEventListener("click", () => {
+          if (el.classList.contains("side-btn")) {
+            const td = new Date();
+            const todayIso = `${td.getFullYear()}-${String(td.getMonth() + 1).padStart(2, "0")}-${String(td.getDate()).padStart(2, "0")}`;
+            openEntryPopup("지출작성", todayIso);
+          } else {
+            switchView("main", el.dataset.entry);
+          }
+        });
       });
       document.getElementById("kpi-remaining-card").addEventListener("click", () => {
         switchView("accounts-plan");
@@ -6158,6 +6177,12 @@
           if (act === "entry") {
             const today = new Date().toISOString().slice(0, 10);
             openEntryPopup(ui.calendarMode || "지출작성", today);
+          } else if (act === "main") {
+            const td = new Date();
+            const todayIso = `${td.getFullYear()}-${String(td.getMonth() + 1).padStart(2, "0")}-${String(td.getDate()).padStart(2, "0")}`;
+            ui.month = todayIso.slice(0, 7);
+            ui.balanceAsOfDate = todayIso;
+            switchView("main", "main");
           } else {
             switchView(act);
           }
