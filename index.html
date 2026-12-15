@@ -425,8 +425,7 @@
       .occ-amt { display: none; }
       .occ-chip {
         font-size: 9px; padding: 2px 3px; line-height: 1.15;
-        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-        overflow: hidden; word-break: break-word;
+        word-break: break-word;
       }
       .blue-banner { padding: 8px 10px; gap: 6px; }
       .blue-banner h1 { font-size: 15px; line-height: 1.25; }
@@ -1346,6 +1345,18 @@
       return { gen: [-1, 1, -1, 31], cash: [-2, 1, -1, 31] };
     }
 
+    function getCheckCardBank(tx) {
+      if (!tx || tx.type !== "카드사용") return null;
+      if (tx.card_use_kind === "현금서비스" || tx.card_use_kind === "통장으로이체(+)") return null;
+      const card = (dbState.cards || []).find((c) => c.id === tx.card_id || c.name === tx.card_raw);
+      if (!card || card.source_type !== "체크카드") return null;
+      return {
+        card,
+        account_id: card.settlement_account_id || null,
+        account_name: card.settlement_account_raw || null,
+      };
+    }
+
     function backfillCardCycles() {
       let changed = false;
       for (const card of dbState.cards || []) {
@@ -1718,7 +1729,7 @@
 
     function computeCardStatsForMonth(monthStr) {
       const sortedCards = [...dbState.cards]
-        .filter((c) => c.active !== false)
+        .filter((c) => c.active !== false && (c.source_type || "일반카드") !== "체크카드")
         .sort((a, b) => (a.display_order || 9999) - (b.display_order || 9999));
 
       return sortedCards.map((card) => {
@@ -1759,6 +1770,39 @@
           confirmed,
         };
       });
+    }
+
+    function computeCheckCardStatsForMonth(monthStr) {
+      const [y, m] = monthStr.split("-").map(Number);
+      const start = `${monthStr}-01`;
+      const end = `${monthStr}-${String(lastDayOfMonth(y, m)).padStart(2, "0")}`;
+      const checkCards = [...dbState.cards]
+        .filter((c) => c.active !== false && (c.source_type || "일반카드") === "체크카드")
+        .sort((a, b) => (a.display_order || 9999) - (b.display_order || 9999));
+      return checkCards.map((card) => {
+        const useTotal = dbState.transactions
+          .filter((tx) => tx.type === "카드사용" && (tx.card_id === card.id || tx.card_raw === card.name) && (tx.date || "") >= start && (tx.date || "") <= end)
+          .reduce((s, t) => s + Number(t.amount || 0), 0);
+        return { card, range: { start, end }, useTotal, paidTotal: useTotal, dueTotal: 0 };
+      });
+    }
+
+    function renderCheckCardRowsHtml(monthStr) {
+      const checkStats = computeCheckCardStatsForMonth(monthStr);
+      if (checkStats.length === 0) return "";
+      let chkUse = 0, chkPaid = 0;
+      const rows = checkStats.map((s) => {
+        chkUse += s.useTotal;
+        chkPaid += s.paidTotal;
+        return `<tr>
+          <td>${s.card.name} <span class="muted">(체크)</span></td>
+          <td>일반: ${s.range.start} ~ ${s.range.end}</td>
+          <td class="num">${s.useTotal.toLocaleString()}</td>
+          <td class="num">${s.paidTotal.toLocaleString()}</td>
+          <td class="num">0</td>
+        </tr>`;
+      }).join("");
+      return `${rows}<tr class="total-row"><td colspan="2">체크카드소계</td><td class="num">${chkUse.toLocaleString()}</td><td class="num">${chkPaid.toLocaleString()}</td><td class="num">0</td></tr>`;
     }
 
     function switchView(viewName, calMode = null) {
@@ -2051,8 +2095,7 @@
         const head = document.createElement("div");
         head.className = "cal-cell-head";
         if (iso === todayIso) {
-          if (ui.calendarMode === "main") head.classList.add("today-head");
-          else cell.classList.add("today-cell");
+          cell.classList.add("today-cell");
         }
 
         if (ui.calendarMode === "main") {
@@ -2150,7 +2193,7 @@
           <div style="text-align:center; color:var(--red); font-weight:700; margin-bottom:4px;">카드통계 (${ui.month})</div>
           <table class="data-table">
             <thead><tr><th>카드명</th><th>사용기간</th><th class="num">사용액</th><th class="num">결제액</th><th class="num">결제예정액</th></tr></thead>
-            <tbody>${rows}<tr class="total-row"><td colspan="2">카드소계</td><td class="num">${sumUse.toLocaleString()}</td><td class="num">${sumPaid.toLocaleString()}</td><td class="num">${sumDue.toLocaleString()}</td></tr></tbody>
+            <tbody>${rows}<tr class="total-row"><td colspan="2">카드소계</td><td class="num">${sumUse.toLocaleString()}</td><td class="num">${sumPaid.toLocaleString()}</td><td class="num">${sumDue.toLocaleString()}</td></tr>${renderCheckCardRowsHtml(ui.month)}</tbody>
           </table>`;
       } else if (ui.bottomTab === "expense") {
         const byCat = {};
@@ -2225,6 +2268,9 @@
             addDelta(findAcc(tx.to_account_id, tx.to_account_raw), tx.date, true, amt);
           } else if (tx.type === "카드사용" && (tx.transfer_account_raw || tx.from_account_id)) {
             addDelta(findAcc(tx.from_account_id, tx.transfer_account_raw), tx.date, false, amt);
+          } else if (tx.type === "카드사용" && getCheckCardBank(tx)) {
+            const cb = getCheckCardBank(tx);
+            addDelta(findAcc(cb.account_id, cb.account_name), tx.date, false, amt);
           } else if (tx.type === "계좌이체" || tx.type === "적금납입" || tx.type === "보험납입") {
             addDelta(findAcc(tx.from_account_id, tx.account_raw), tx.date, false, amt);
             addDelta(findAcc(tx.to_account_id, tx.to_account_raw), tx.date, true, amt);
@@ -2307,7 +2353,7 @@
               </table>
               <table class="data-table" style="margin-top:6px;">
                 <thead><tr><th>카드명</th><th>사용기간</th><th class="num">사용액</th><th class="num">결제액</th><th class="num">결제예정액</th></tr></thead>
-                <tbody>${cardRowsHtml}<tr class="total-row"><td colspan="2">카드소계</td><td class="num">${cardUseSum.toLocaleString()}</td><td class="num">${cardPaySum.toLocaleString()}</td><td class="num">${cardDueSum.toLocaleString()}</td></tr></tbody>
+                <tbody>${cardRowsHtml}<tr class="total-row"><td colspan="2">카드소계</td><td class="num">${cardUseSum.toLocaleString()}</td><td class="num">${cardPaySum.toLocaleString()}</td><td class="num">${cardDueSum.toLocaleString()}</td></tr>${renderCheckCardRowsHtml(ui.month)}</tbody>
               </table>
             </div>
 
@@ -3797,6 +3843,9 @@
           add(findAcc(tx.to_account_id, tx.to_account_raw), amt);
         } else if (tx.type === "카드사용" && (tx.transfer_account_raw || tx.from_account_id)) {
           add(findAcc(tx.from_account_id, tx.transfer_account_raw), -amt);
+        } else if (tx.type === "카드사용" && getCheckCardBank(tx)) {
+          const cb = getCheckCardBank(tx);
+          add(findAcc(cb.account_id, cb.account_name), -amt);
         } else if (tx.type === "계좌이체" || tx.type === "적금납입" || tx.type === "보험납입") {
           add(findAcc(tx.from_account_id, tx.account_raw), -amt);
           add(findAcc(tx.to_account_id, tx.to_account_raw), amt);
@@ -4500,6 +4549,9 @@
           pushEntry(findAcc(tx.to_account_id, tx.to_account_raw), d, `${tx.card_use_kind}${tx.memo ? " - " + tx.memo : ""}`, amt, 0);
         } else if (tp === "카드사용" && (tx.transfer_account_raw || tx.from_account_id)) {
           pushEntry(findAcc(tx.from_account_id, tx.transfer_account_raw), d, tx.memo, 0, amt);
+        } else if (tp === "카드사용" && getCheckCardBank(tx)) {
+          const cb = getCheckCardBank(tx);
+          pushEntry(findAcc(cb.account_id, cb.account_name), d, `${cb.card.name}${tx.memo ? " - " + tx.memo : ""}`, 0, amt);
         } else if (tp === "계좌이체" || tp === "적금납입" || tp === "보험납입") {
           pushEntry(findAcc(tx.to_account_id, tx.to_account_raw), d, tx.memo || tp, amt, 0);
           pushEntry(findAcc(tx.from_account_id, tx.account_raw), d, tx.memo || tp, 0, amt);
