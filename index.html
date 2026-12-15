@@ -510,7 +510,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v26</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v27</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -777,7 +777,7 @@
             </form>
             <table class="data-table">
               <thead id="rules-thead">
-                <tr><th>No.</th><th>대항목</th><th>소항목</th><th>지출원</th><th>고정지출명</th><th>입금일</th><th class="num">월납입금액</th><th>수정</th><th>삭제</th></tr>
+                <tr><th>No.</th><th>대항목</th><th>소항목</th><th>지출원</th><th>고정지출명</th><th>입금일</th><th class="num">월납입금액</th><th>시작일</th><th>수정</th><th>삭제</th></tr>
               </thead>
               <tbody id="rules-tbody"></tbody>
             </table>
@@ -3766,6 +3766,8 @@
         document.getElementById("rules-bank-warn")?.classList.toggle("hidden", t !== "bank");
         const nameInput = document.querySelector('#rule-form input[name="name"]');
         if (nameInput) nameInput.placeholder = t === "card_sav_ins" ? "적금명/보험명 입력" : "예: 아파트 관리비";
+        const startInput = document.querySelector('#rule-form input[name="starts_on"]');
+        if (startInput && !startInput.value) startInput.value = new Date().toISOString().slice(0, 10);
 
         if (hasCatCols) {
           const rMaj = document.getElementById("rule-major-cat");
@@ -3805,8 +3807,8 @@
         const thead = document.getElementById("rules-thead");
         if (thead) {
           thead.innerHTML = hasCatCols
-            ? '<tr><th>No.</th><th>대항목</th><th>소항목</th><th>지출원</th><th>고정지출명</th><th>입금일</th><th class="num">월납입금액</th><th>수정</th><th>삭제</th></tr>'
-            : '<tr><th>No.</th><th>고정지출명</th><th>지출원</th><th>입금일</th><th class="num">월납입금액</th><th>수정</th><th>삭제</th></tr>';
+            ? '<tr><th>No.</th><th>대항목</th><th>소항목</th><th>지출원</th><th>고정지출명</th><th>입금일</th><th class="num">월납입금액</th><th>시작일</th><th>수정</th><th>삭제</th></tr>'
+            : '<tr><th>No.</th><th>고정지출명</th><th>지출원</th><th>입금일</th><th class="num">월납입금액</th><th>시작일</th><th>수정</th><th>삭제</th></tr>';
         }
         const tbody = document.getElementById("rules-tbody");
         tbody.innerHTML = filtered.map((r, idx) => {
@@ -3817,11 +3819,11 @@
           return `
             <tr>
               ${rowCols}
-              <td>매월 ${r.day_of_month}일</td><td class="num">${fmtKrw(r.default_amount)}</td>
+              <td>매월 ${r.day_of_month}일</td><td class="num">${fmtKrw(r.default_amount)}</td><td>${r.starts_on || "-"}</td>
               <td style="text-align:center;"><button type="button" class="btn-lime btn-edit-rule" data-id="${r.id}">수정</button></td>
               <td style="text-align:center;"><button type="button" class="btn-secondary btn-del" data-id="${r.id}">삭제</button></td>
             </tr>`;
-        }).join("") || `<tr><td colspan="${hasCatCols ? 9 : 7}" style="text-align:center;" class="muted">※설정한 고정지출이 없습니다.</td></tr>`;
+        }).join("") || `<tr><td colspan="${hasCatCols ? 10 : 8}" style="text-align:center;" class="muted">※설정한 고정지출이 없습니다.</td></tr>`;
 
         tbody.querySelectorAll(".btn-edit-rule").forEach((b) => b.addEventListener("click", () => {
           const r = dbState.recurring_rules.find((x) => x.id === b.dataset.id);
