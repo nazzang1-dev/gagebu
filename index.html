@@ -419,7 +419,15 @@
     }
     #mobile-drawer-backdrop.open { display: block; }
     @media (max-width: 768px) {
-      html, body { max-width: 100%; overflow-x: hidden; }
+      html, body { max-width: 100%; overflow-x: clip; }
+      #cal-card-box { overflow: visible !important; }
+      .weekdays { position: sticky; top: 0; z-index: 40; background: #fff; box-shadow: 0 2px 4px rgba(15,23,42,.06); }
+      .occ-amt { display: none; }
+      .occ-chip {
+        font-size: 9px; padding: 2px 3px; line-height: 1.15;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+        overflow: hidden; word-break: break-word;
+      }
       .blue-banner { padding: 8px 10px; gap: 6px; }
       .blue-banner h1 { font-size: 15px; line-height: 1.25; }
       .badge-offline { display: inline-block; font-size: 10px; margin-top: 2px; }
@@ -433,7 +441,9 @@
         flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
         gap: 4px; padding-bottom: 4px;
       }
-      .quick-btn { white-space: nowrap; flex-shrink: 0; padding: 6px 9px; font-size: 12px; }
+      .quick-bar { padding: 6px 8px; flex-direction: column; align-items: stretch; gap: 4px; }
+      .quick-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; width: 100%; }
+      .quick-btn { white-space: nowrap; padding: 5px 2px; font-size: 11px; text-align: center; }
       .subtabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
       .subtab { white-space: nowrap; flex-shrink: 0; padding: 6px 9px; font-size: 12px; }
       .cal-toolbar { gap: 4px; flex-wrap: wrap; justify-content: flex-start; }
@@ -441,7 +451,7 @@
       .cal-nav-select { font-size: 15px; padding: 3px 6px; }
       .cal-nav-label { font-size: 14px; }
       #prev-month, #next-month { font-size: 13px !important; padding: 4px 8px !important; }
-      #btn-calc, #btn-anniv { margin-left: 2px !important; padding: 4px 8px; font-size: 12px; white-space: nowrap; }
+      #btn-calc, #btn-anniversary { margin-left: 2px !important; padding: 2px 3px; font-size: 10px; line-height: 1.1; white-space: normal; width: 22px; text-align: center; }
       .calendar-grid { max-width: 100%; width: 100%; }
       .calendar-grid .cal-head-cell { padding: 4px 1px; font-size: 11px; }
       .cal-cell { min-height: 54px; min-width: 0; padding: 2px; font-size: 10px; }
@@ -556,7 +566,7 @@
           <button id="btn-anniversary" class="btn-lime" type="button">기념일</button>
         </div>
 
-        <div class="card-box">
+        <div class="card-box" id="cal-card-box">
           <div class="weekdays">
             <div class="sun">일요일</div><div>월요일</div><div>화요일</div><div>수요일</div><div>목요일</div><div>금요일</div><div class="sat">토요일</div>
           </div>
@@ -2074,7 +2084,14 @@
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = `occ-chip status-${occ.status} ${occ.expected_amount === null ? "unconfirmed" : ""}`;
-            btn.textContent = `${occ.name} · ${fmtKrw(occ.expected_amount)} [${STATUS_LABELS[occ.status] || occ.status}]`;
+            btn.textContent = occ.name;
+            const amtSpan = document.createElement("span");
+            amtSpan.className = "occ-amt";
+            amtSpan.textContent = ` · ${fmtKrw(occ.expected_amount)}`;
+            const stSpan = document.createElement("span");
+            stSpan.className = "occ-st";
+            stSpan.textContent = ` [${STATUS_LABELS[occ.status] || occ.status}]`;
+            btn.append(amtSpan, stSpan);
             btn.addEventListener("click", (e) => {
               e.stopPropagation();
               if (occ.rule_type === "card_payment") {
