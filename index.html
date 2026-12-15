@@ -510,7 +510,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v31</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v33</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -2087,7 +2087,7 @@
 
       const modeName = ui.calendarMode === "main" ? "가계부메인" : ui.calendarMode;
       document.getElementById("cal-mode-label").innerHTML = ui.calendarMode === "main"
-        ? `현재 모드: <strong>가계부메인</strong> (날짜 칸 클릭: 그날 기준 대차대조표 · <strong>+</strong>/<strong>-</strong>: 수입/지출 작성)`
+        ? `현재 모드: <strong>가계부메인</strong> (날짜 칸 클릭: 그날 기준 대차대조표 · <strong>+</strong>/<strong style="color:var(--red);">-</strong> 클릭: 클릭 날짜 수입/지출 작성)`
         : `현재 작성 모드: <strong>${modeName}</strong> (날짜 칸 아무 곳이나 클릭하면 작성 팝업이 열립니다)`;
 
       const [year, month] = ui.month.split("-").map(Number);
@@ -4981,18 +4981,28 @@
     }
 
     function setupEvents() {
+      function resetMainBottomTabToStatus() {
+        ui.bottomTab = "status";
+        document.getElementById("main-bottom-tabs")?.querySelectorAll(".subtab").forEach((b) => {
+          b.classList.toggle("active", b.dataset.btab === "status");
+        });
+      }
       function goTodayMain() {
         const td = new Date();
         const todayIso = `${td.getFullYear()}-${String(td.getMonth() + 1).padStart(2, "0")}-${String(td.getDate()).padStart(2, "0")}`;
         ui.month = todayIso.slice(0, 7);
         ui.balanceAsOfDate = todayIso;
+        resetMainBottomTabToStatus();
         switchView("main", "main");
       }
       document.querySelectorAll("[data-view]").forEach((el) => {
         el.addEventListener("click", () => {
           if (el.dataset.view === "main") {
             if (el.classList.contains("side-btn")) goTodayMain();
-            else switchView("main", "main");
+            else {
+              resetMainBottomTabToStatus();
+              switchView("main", "main");
+            }
           } else {
             switchView(el.dataset.view);
           }
@@ -6180,11 +6190,7 @@
             const today = new Date().toISOString().slice(0, 10);
             openEntryPopup(ui.calendarMode || "지출작성", today);
           } else if (act === "main") {
-            const td = new Date();
-            const todayIso = `${td.getFullYear()}-${String(td.getMonth() + 1).padStart(2, "0")}-${String(td.getDate()).padStart(2, "0")}`;
-            ui.month = todayIso.slice(0, 7);
-            ui.balanceAsOfDate = todayIso;
-            switchView("main", "main");
+            goTodayMain();
           } else {
             switchView(act);
           }
