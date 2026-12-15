@@ -510,7 +510,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v22</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v23</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -766,7 +766,7 @@
           <div id="rules-form-wrap">
             <form id="rule-form" class="form-grid" style="margin-bottom:10px;">
               <input type="hidden" name="rule_id" id="rule-edit-id" />
-              <label>고정지출명 <input name="name" required placeholder="예: 사무실 월세" /></label>
+              <label>고정지출명 <input name="name" required placeholder="예: 아파트 관리비" /></label>
               <label>지출원(통장/카드) <select name="from_account_id" id="rule-account-select"></select></label>
               <label>입금일(매월) <input name="day_of_month" type="number" min="1" max="31" value="1" required /></label>
               <label>월납입금액(0=미확정) <input name="default_amount" type="text" inputmode="numeric" class="money-input" value="0" style="text-align:right;" /></label>
@@ -3713,6 +3713,8 @@
 
       if (!isBatchTab) {
         const isCardTab = t === "card_use" || t === "card_sav_ins";
+        const nameInput = document.querySelector('#rule-form input[name="name"]');
+        if (nameInput) nameInput.placeholder = t === "card_sav_ins" ? "적금명/보험명 입력" : "예: 아파트 관리비";
         const sel = document.getElementById("rule-account-select");
         const prevVal = sel.value;
         if (isCardTab) {
@@ -3766,7 +3768,7 @@
       const nameCol = t === "savings" ? "적금명" : (t === "insurance" ? "보험명" : "대출명");
       const amtCol = t === "loan" ? "월상환액" : "월납입액";
       const dayCol = t === "loan" ? "상환일" : "입금일";
-      const addBtnLabel = t === "loan" ? "고정상환 추가" : "고정납입 추가";
+      const addBtnLabel = t === "savings" ? "적금 고정납입 추가" : (t === "insurance" ? "보험 고정납입 추가" : "대출 고정상환 추가");
       const items = dbState.recurring_rules.filter((r) => r.type === t);
       const activeAccs = dbState.accounts.filter((a) => a.active !== false);
       const targetAccs = activeAccs.filter((a) => a.type === t);
