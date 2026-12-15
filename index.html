@@ -437,6 +437,11 @@
       .subtabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
       .subtab { white-space: nowrap; flex-shrink: 0; padding: 6px 9px; font-size: 12px; }
       .cal-toolbar { gap: 4px; flex-wrap: wrap; justify-content: flex-start; }
+      .cal-nav-bar { flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 100%; }
+      .cal-nav-select { font-size: 15px; padding: 3px 6px; }
+      .cal-nav-label { font-size: 14px; }
+      #prev-month, #next-month { font-size: 13px !important; padding: 4px 8px !important; }
+      #btn-calc, #btn-anniv { margin-left: 2px !important; padding: 4px 8px; font-size: 12px; white-space: nowrap; }
       .calendar-grid { max-width: 100%; width: 100%; }
       .calendar-grid .cal-head-cell { padding: 4px 1px; font-size: 11px; }
       .cal-cell { min-height: 54px; min-width: 0; padding: 2px; font-size: 10px; }
@@ -529,13 +534,13 @@
         <div class="quick-bar" style="border:1px solid var(--border); border-radius:6px; margin-bottom:8px;">
           <div class="quick-links">
             <button class="quick-btn active" data-view="main" type="button">[가계부메인]</button>
+            <button class="quick-btn" data-entry="수입작성" type="button">[수입작성]</button>
             <button class="quick-btn" data-entry="지출작성" type="button">[지출작성]</button>
             <button class="quick-btn" data-entry="카드사용" type="button">[카드사용]</button>
             <button class="quick-btn" data-entry="계좌이체" type="button">[계좌이체]</button>
             <button class="quick-btn" data-entry="적금납입" type="button">[적금납입]</button>
             <button class="quick-btn" data-entry="보험납입" type="button">[보험납입]</button>
             <button class="quick-btn" data-entry="대출상환" type="button">[대출상환]</button>
-            <button class="quick-btn" data-entry="수입작성" type="button">[수입작성]</button>
           </div>
           <div class="muted" id="top-settlement-info">결산일: 매달 1일</div>
         </div>
@@ -1329,6 +1334,27 @@
       const def = DEFAULT_CARD_CYCLES[card.name];
       if (def) return { gen: def.gen, cash: def.cash };
       return { gen: [-1, 1, -1, 31], cash: [-2, 1, -1, 31] };
+    }
+
+    function backfillCardCycles() {
+      let changed = false;
+      for (const card of dbState.cards || []) {
+        const def = DEFAULT_CARD_CYCLES[card.name];
+        if (!def) continue;
+        if (!Array.isArray(card.cycle_gen) || card.cycle_gen.length !== 4) {
+          card.cycle_gen = [...def.gen];
+          changed = true;
+        }
+        if (!Array.isArray(card.cycle_cash) || card.cycle_cash.length !== 4) {
+          card.cycle_cash = [...def.cash];
+          changed = true;
+        }
+        if (!card.payment_day && def.payDay) {
+          card.payment_day = def.payDay;
+          changed = true;
+        }
+      }
+      return changed;
     }
 
     function resolveDueDate(year, month, dayOfMonth, holidayPolicy = "keep") {
@@ -4578,6 +4604,7 @@
         return {
           id: c.id, name: c.name, payment_day: c.payment_day || (def && def.payDay),
           settlement_account_id: c.settlement_account_id, display_order: c.display_order || idx + 1, active: true,
+          ...(def ? { cycle_gen: [...def.gen], cycle_cash: [...def.cash] } : {}),
         };
       });
       dbState.categories = bundle.categories || [];
@@ -5067,6 +5094,7 @@
       });
 
       document.getElementById("btn-download-backup").addEventListener("click", () => {
+        backfillCardCycles();
         const blob = new Blob([JSON.stringify({
           backup_format: "ggb_html_backup", schema_version: SCHEMA_VERSION,
           exported_at: new Date().toISOString(), state: dbState,
@@ -5746,7 +5774,7 @@
         if (prevSec?.password_hash) dbState.security = prevSec;
         await saveState();
       }
-      if (dedupFixedExecTransactions() || backfillFixedExecCategories()) {
+      if (dedupFixedExecTransactions() || backfillFixedExecCategories() || backfillCardCycles()) {
         await saveState();
       }
       if (dbState.accounts.length === 0 && dbState.categories.length === 0 && dbState.transactions.length === 0) {
