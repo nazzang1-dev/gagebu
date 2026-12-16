@@ -1,7 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#ffffff"/>
-  <rect width="512" height="184" fill="#1f70b8"/>
-  <text x="256" y="138" text-anchor="middle" font-family="sans-serif" font-size="60" font-weight="800" fill="#ffffff">전문가계부</text>
-  <text x="256" y="368" text-anchor="middle" font-family="sans-serif" font-size="185" font-weight="800" fill="#1f70b8">₩</text>
-  <rect x="102" y="398" width="308" height="34" rx="17" fill="#84cc16"/>
+  <defs>
+    <clipPath id="rr">
+      <rect width="512" height="512" rx="102" ry="102"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#rr)">
+    <rect width="512" height="512" fill="#ffffff"/>
+    <rect width="512" height="184" fill="#1f70b8"/>
+    <text x="256" y="136" text-anchor="middle" font-family="sans-serif" font-size="60" font-weight="800" fill="#ffffff">전문가계부</text>
+    <text x="256" y="368" text-anchor="middle" font-family="sans-serif" font-size="185" font-weight="800" fill="#1f70b8">₩</text>
+    <rect x="102" y="398" width="308" height="34" rx="17" fill="#84cc16"/>
+  </g>
+  <rect x="2" y="2" width="508" height="508" rx="100" ry="100" fill="none" stroke="rgba(15,23,42,0.15)" stroke-width="4"/>
 </svg>
