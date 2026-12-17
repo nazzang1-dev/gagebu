@@ -530,7 +530,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v5.4</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v5.6</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -1324,7 +1324,13 @@
       }
     }
 
+    function pruneOrphanedOccurrences() {
+      const validRuleIds = new Set((dbState.recurring_rules || []).map((r) => r.id));
+      dbState.monthly_occurrences = (dbState.monthly_occurrences || []).filter((o) => validRuleIds.has(o.rule_id));
+    }
+
     async function saveState() {
+      pruneOrphanedOccurrences();
       dbState.updated_at = new Date().toISOString();
       try {
         const db = await openDB();
@@ -1552,10 +1558,21 @@
       const mEnd = `${monthStr}-${String(lastDayOfMonth(y, m)).padStart(2, "0")}`;
       const _td = new Date();
       const todayIso = `${_td.getFullYear()}-${String(_td.getMonth() + 1).padStart(2, "0")}-${String(_td.getDate()).padStart(2, "0")}`;
+      let added = false;
+      const rulesById = Object.fromEntries(dbState.recurring_rules.map((r) => [r.id, r]));
+      const beforeOccLen = dbState.monthly_occurrences.length;
+      dbState.monthly_occurrences = dbState.monthly_occurrences.filter((o) => {
+        if (o.month !== monthStr || o.status !== "planned") return true;
+        const r = rulesById[o.rule_id];
+        if (!r || r.active === false) return false;
+        if (r.starts_on && r.starts_on > mEnd) return false;
+        if (r.ends_on && r.ends_on < mStart) return false;
+        return true;
+      });
+      if (dbState.monthly_occurrences.length !== beforeOccLen) added = true;
       const existingByRule = Object.fromEntries(
         dbState.monthly_occurrences.filter((o) => o.month === monthStr).map((o) => [o.rule_id, o])
       );
-      let added = false;
       for (const rule of dbState.recurring_rules) {
         if (rule.active === false) continue;
         if (rule.starts_on && rule.starts_on > mEnd) continue;
@@ -1608,6 +1625,21 @@
               added = true;
             }
           } else if (rule.type !== "card_payment" && (prevOcc.status === "planned" || prevOcc.expected_amount == null)) {
+            if (prevOcc.status === "planned" && !prevOcc.manual_override) {
+              const { due_date: nextDue, is_date_confirmed: nextConf } = resolveDueDate(
+                y, m, Number(rule.day_of_month || 1), rule.holiday_policy || "keep"
+              );
+              if (prevOcc.due_date !== nextDue) {
+                prevOcc.due_date = nextDue;
+                prevOcc.is_date_confirmed = nextConf;
+                added = true;
+              }
+              const nextExp = rule.default_amount ?? null;
+              if (prevOcc.expected_amount !== nextExp) {
+                prevOcc.expected_amount = nextExp;
+                added = true;
+              }
+            }
             const matchedTxs = findMatchingFixedTxs(rule, monthStr);
             if (matchedTxs.length > 0) {
               const paidSum = matchedTxs.reduce((s, t) => s + Number(t.amount || 0), 0);
@@ -1712,7 +1744,8 @@
 
       for (const occ of occs) {
         if (occ.status === "excluded" || occ.status === "cancelled") continue;
-        const rule = rulesById[occ.rule_id] || {};
+        const rule = rulesById[occ.rule_id];
+        if (!rule) continue;
         const paymentMethod = rule.payment_method || "bank";
         const ruleType = rule.type || "fixed_expense";
         const accId = occ.override_account_id || rule.from_account_id || null;
@@ -5354,6 +5387,7 @@
           if (occ.status === "paid" && occ.paid_amount === null) occ.paid_amount = occ.expected_amount;
           occ.paid_date = f.paid_date.value || null;
           occ.note = f.note.value;
+          occ.manual_override = true;
           occ.updated_at = new Date().toISOString();
           await saveState();
         }
@@ -5741,6 +5775,7 @@
         occ.paid_date = newDate;
         occ.override_account_id = newAccId;
         occ.expected_amount = newAmt;
+        occ.manual_override = true;
         if (occ.status === "paid") {
           occ.paid_amount = newAmt;
           const rule = dbState.recurring_rules.find((r) => r.id === occ.rule_id) || {};
