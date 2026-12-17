@@ -519,8 +519,18 @@
     </div>
   </div>
 
+  <div id="chrome-redirect-banner" style="display:none; background:#fff8e1; border-bottom:2px solid #f59e0b; padding:10px 12px; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+    <div style="font-size:13px; color:#78350f; font-weight:700; line-height:1.4;">
+      📱 앱 설치를 위해 <strong>Chrome(크롬)</strong>으로 여시는 것을 권장합니다.
+    </div>
+    <div style="display:flex; gap:6px; align-items:center;">
+      <a id="btn-open-in-chrome" href="intent://nazzang1-dev.github.io/gagebu/#Intent;scheme=https;package=com.android.chrome;end" style="background:#16a34a; color:#fff; text-decoration:none; font-weight:800; font-size:13px; padding:7px 12px; border-radius:6px; white-space:nowrap;">Chrome으로 바로 열기</a>
+      <button type="button" id="btn-close-chrome-banner" style="background:#fff; border:1px solid #d1d5db; border-radius:6px; padding:6px 10px; font-size:12px; cursor:pointer;">닫기</button>
+    </div>
+  </div>
+
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v4.6</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v4.7</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -6249,6 +6259,23 @@
       if ("serviceWorker" in navigator && (location.protocol === "https:" || location.protocol === "http:")) {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
       }
+      (function checkAndroidNonChrome() {
+        const ua = navigator.userAgent || "";
+        const isAndroid = /Android/i.test(ua);
+        const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+        const isNonChrome = /SamsungBrowser|KAKAOTALK|NAVER|FBAN|FBAV|Instagram|Line|EdgA/i.test(ua) || !/Chrome\//i.test(ua);
+        if (isAndroid && !isStandalone && isNonChrome && location.protocol.startsWith("http")) {
+          const banner = document.getElementById("chrome-redirect-banner");
+          const openBtn = document.getElementById("btn-open-in-chrome");
+          const closeBtn = document.getElementById("btn-close-chrome-banner");
+          if (banner && openBtn) {
+            const target = location.href.replace(/^https?:\/\//i, "");
+            openBtn.href = `intent://${target}#Intent;scheme=${location.protocol.replace(":", "")};package=com.android.chrome;end`;
+            banner.style.display = "flex";
+            if (closeBtn) closeBtn.addEventListener("click", () => { banner.style.display = "none"; });
+          }
+        }
+      })();
     })();
   </script>
   <div id="mobile-drawer-backdrop"></div>
