@@ -530,7 +530,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v4.9</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v5.0</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -778,7 +778,6 @@
           <div class="subtabs" id="rules-subtabs">
             <button class="subtab active" data-rtab="bank" type="button">지갑/통장</button>
             <button class="subtab" data-rtab="card_use" type="button">카드사용</button>
-            <button class="subtab" data-rtab="card_sav_ins" type="button">적금/보험 카드사용</button>
             <button class="subtab" data-rtab="savings" type="button">적금 고정납입</button>
             <button class="subtab" data-rtab="insurance" type="button">보험 고정납입</button>
             <button class="subtab" data-rtab="loan" type="button">대출 고정상환</button>
@@ -786,7 +785,6 @@
           <div id="rules-form-wrap">
             <form id="rule-form" class="form-grid" style="margin-bottom:10px;">
               <input type="hidden" name="rule_id" id="rule-edit-id" />
-              <label id="wrap-rule-target" class="hidden">적금/보험 <select name="to_account_id" id="rule-target-select"></select></label>
               <label>지출원 <select name="from_account_id" id="rule-account-select"></select></label>
               <label id="wrap-rule-major">대항목 <select name="major_category" id="rule-major-cat"></select></label>
               <label id="wrap-rule-minor">소항목 <select name="minor_category" id="rule-minor-cat"></select></label>
@@ -3966,13 +3964,16 @@
           });
         }
       }
-      const items = dbState.recurring_rules.filter((r) => r.type === t);
+      const items = dbState.recurring_rules.filter((r) =>
+        t === "insurance" ? (r.type === "insurance" || r.type === "card_sav_ins") : r.type === t
+      );
       const activeAccs = dbState.accounts.filter((a) => a.active !== false);
+      const activeCards = (t === "insurance" || t === "savings") ? dbState.cards.filter((c) => c.active !== false) : [];
 
       const rowsHtml = items.map((r, idx) => {
-        const accOpts = '<option value="">선 택</option>' + activeAccs.map((a) =>
-          `<option value="${a.id}" ${a.id === r.from_account_id ? "selected" : ""}>${a.name}</option>`
-        ).join("");
+        const accOpts = '<option value="">선 택</option>'
+          + activeAccs.map((a) => `<option value="${a.id}" ${a.id === r.from_account_id ? "selected" : ""}>${a.name}</option>`).join("")
+          + (activeCards.length ? '<optgroup label="신용/체크카드">' + activeCards.map((c) => `<option value="${c.id}" ${c.id === r.from_account_id ? "selected" : ""}>${c.name} (카드)</option>`).join("") + '</optgroup>' : "");
         let dayOpts = "";
         for (let d = 1; d <= 31; d++) {
           dayOpts += `<option value="${d}" ${Number(r.day_of_month || 1) === d ? "selected" : ""}>${d} 일</option>`;
@@ -4060,7 +4061,9 @@
         for (const tr of checkedRows) {
           const r = dbState.recurring_rules.find((x) => x.id === tr.dataset.ruleId);
           if (!r) continue;
-          r.from_account_id = tr.querySelector(".rb-acc").value || null;
+          const fromId = tr.querySelector(".rb-acc").value || null;
+          r.from_account_id = fromId;
+          r.payment_method = dbState.cards.some((c) => c.id === fromId) ? "card" : "bank";
           r.day_of_month = Number(tr.querySelector(".rb-day").value || 1);
           const amt = parseMoney(tr.querySelector(".rb-amt").value);
           r.default_amount = amt === 0 ? null : amt;
@@ -5643,6 +5646,7 @@
       });
       document.getElementById("fixed-exec-header").textContent = `:+: 고정지출 [${dueDate}] :+:`;
       const activeAccs = dbState.accounts.filter((a) => a.active !== false);
+      const activeCards = dbState.cards.filter((c) => c.active !== false);
       const tbody = document.getElementById("fixed-exec-tbody");
 
       tbody.innerHTML = occs.map((occ) => {
@@ -5650,9 +5654,9 @@
         const accId = occ.override_account_id || rule.from_account_id || "";
         const amtVal = occ.expected_amount != null ? fmtMoneyVal(occ.expected_amount) : "0";
         const dateVal = occ.paid_date || occ.due_date;
-        const accOpts = '<option value="">선택</option>' + activeAccs.map((a) =>
-          `<option value="${a.id}" ${a.id === accId ? "selected" : ""}>${a.name}</option>`
-        ).join("");
+        const accOpts = '<option value="">선택</option>'
+          + activeAccs.map((a) => `<option value="${a.id}" ${a.id === accId ? "selected" : ""}>${a.name}</option>`).join("")
+          + (activeCards.length ? '<optgroup label="신용/체크카드">' + activeCards.map((c) => `<option value="${c.id}" ${c.id === accId ? "selected" : ""}>${c.name} (카드)</option>`).join("") + '</optgroup>' : "");
         const paidBadge = occ.status === "paid" ? ' <span style="color:var(--green); font-size:11px;">[완료]</span>' : "";
         const revertBtn = occ.status === "paid" ? ' <button type="button" class="btn-secondary fx-revert-row">예정전환</button>' : "";
         return `
@@ -5814,22 +5818,34 @@
           const amt = parseMoney(tr.querySelector(".fx-amt").value);
           if (amt <= 0) continue;
 
-          let txType = "지출작성";
-          if (rule.type === "savings") txType = "적금납입";
-          else if (rule.type === "insurance") txType = "보험납입";
-          else if (rule.type === "loan" && !(rule.name || "").includes("이자")) txType = "대출상환";
-
-          const cats = txType === "지출작성" ? resolveRuleCategories(rule) : { major: null, minor: null };
+          const cardObj = dbState.cards.find((c) => c.id === accId);
           const txId = newId("tx");
-          dbState.transactions.push({
-            id: txId, date: dt, type: txType, amount: amt,
-            principal_amount: txType === "대출상환" ? amt : null,
-            interest_amount: txType === "대출상환" ? 0 : null,
-            major_category: cats.major,
-            minor_category: cats.minor,
-            from_account_id: accId, account_raw: accMap[accId] || null,
-            memo: rule.name || "고정지출",
-          });
+          if (cardObj) {
+            dbState.transactions.push({
+              id: txId, date: dt, type: "카드사용", amount: amt,
+              card_id: cardObj.id, card_raw: cardObj.name,
+              card_use_kind: "일시불,할부", installment_months: 1,
+              to_account_id: rule.to_account_id || null,
+              from_account_id: null,
+              memo: rule.name || "고정지출",
+            });
+          } else {
+            let txType = "지출작성";
+            if (rule.type === "savings") txType = "적금납입";
+            else if (rule.type === "insurance") txType = "보험납입";
+            else if (rule.type === "loan" && !(rule.name || "").includes("이자")) txType = "대출상환";
+
+            const cats = txType === "지출작성" ? resolveRuleCategories(rule) : { major: null, minor: null };
+            dbState.transactions.push({
+              id: txId, date: dt, type: txType, amount: amt,
+              principal_amount: txType === "대출상환" ? amt : null,
+              interest_amount: txType === "대출상환" ? 0 : null,
+              major_category: cats.major,
+              minor_category: cats.minor,
+              from_account_id: accId, account_raw: accMap[accId] || null,
+              memo: rule.name || "고정지출",
+            });
+          }
           occ.tx_id = txId;
           occ.status = "paid";
           occ.expected_amount = amt;
