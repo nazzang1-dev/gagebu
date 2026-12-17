@@ -513,7 +513,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v3.8</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v3.9</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -893,7 +893,6 @@
             <label>새 비밀번호 확인 <input type="password" id="pw-confirm" required minlength="1" autocomplete="new-password" /></label>
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
               <button type="submit" class="btn-lime" id="pw-save-btn">비밀번호 설정</button>
-              <button type="button" class="btn-secondary hidden" id="pw-remove-btn">비밀번호 해제</button>
               <button type="button" class="btn-secondary hidden" id="pw-reset-btn" style="color:var(--red);">비밀번호 리셋</button>
             </div>
           </form>
@@ -6032,11 +6031,9 @@
           : "현재 상태: 비밀번호가 설정되어 있지 않습니다.";
       }
       const curWrap = document.getElementById("wrap-pw-current");
-      const remBtn = document.getElementById("pw-remove-btn");
       const rstBtn = document.getElementById("pw-reset-btn");
       const saveBtn = document.getElementById("pw-save-btn");
       if (curWrap) curWrap.classList.toggle("hidden", !hasLock);
-      if (remBtn) remBtn.classList.toggle("hidden", !hasLock);
       if (rstBtn) rstBtn.classList.toggle("hidden", !hasLock);
       if (saveBtn) saveBtn.textContent = hasLock ? "비밀번호 변경" : "비밀번호 설정";
     }
@@ -6089,24 +6086,6 @@
         e.target.reset();
         updateLockUiStatus();
         msgEl.textContent = "비밀번호가 저장되었습니다. 다음 열람 시부터 잠금 화면이 표시됩니다.";
-        msgEl.className = "muted";
-      });
-
-      document.getElementById("pw-remove-btn").addEventListener("click", async () => {
-        const stored = getStoredLockHash();
-        const msgEl = document.getElementById("pw-settings-msg");
-        const curPw = document.getElementById("pw-current").value;
-        if (!(await verifyPassword(curPw, stored))) {
-          msgEl.textContent = "해제하려면 현재 비밀번호를 입력하세요.";
-          msgEl.className = "warn-text";
-          return;
-        }
-        localStorage.removeItem(LOCK_STORAGE_KEY);
-        if (dbState.security) delete dbState.security.password_hash;
-        await saveState();
-        document.getElementById("pw-settings-form").reset();
-        updateLockUiStatus();
-        msgEl.textContent = "비밀번호 잠금이 해제되었습니다.";
         msgEl.className = "muted";
       });
 
