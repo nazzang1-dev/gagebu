@@ -513,7 +513,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v3.9</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v4.0</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -6040,12 +6040,13 @@
 
     function setupLockEvents() {
       document.getElementById("btn-top-lock").addEventListener("click", () => {
-        if (getStoredLockHash()) {
-          setAppLocked(true);
-        } else {
-          switchView("backup");
-          document.getElementById("pw-new").focus();
-        }
+        switchView("backup");
+        const card = document.getElementById("pw-settings-form")?.closest(".card-box");
+        if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+        const targetInput = getStoredLockHash()
+          ? document.getElementById("pw-current")
+          : document.getElementById("pw-new");
+        if (targetInput) targetInput.focus();
       });
 
       document.getElementById("lock-unlock-form").addEventListener("submit", async (e) => {

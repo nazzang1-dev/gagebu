@@ -1,4 +1,4 @@
-const CACHE_NAME = "ggb-mobile-pwa-v3.9";
+const CACHE_NAME = "ggb-mobile-pwa-v4.0";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
