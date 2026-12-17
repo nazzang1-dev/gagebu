@@ -530,7 +530,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v4.7</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v4.8</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -3923,7 +3923,7 @@
       const nameCol = t === "savings" ? "적금명" : (t === "insurance" ? "보험명" : "대출명");
       const amtCol = t === "loan" ? "월상환액" : "월납입액";
       const dayCol = t === "loan" ? "상환일" : "입금일";
-      for (const acc of dbState.accounts.filter((a) => a.type === t && a.active !== false)) {
+      for (const acc of dbState.accounts.filter((a) => a.type === t && a.active !== false && !a._skipAutoRule)) {
         const hasRule = dbState.recurring_rules.some(
           (r) => r.type === t && (r.to_account_id === acc.id || r.name === acc.name)
         );
@@ -3971,29 +3971,66 @@
                 <option value="0" ${r.active === false ? "selected" : ""}>미사용</option>
               </select>
             </td>
+            <td style="text-align:center;"><button type="button" class="btn-secondary btn-rb-del" data-id="${r.id}">삭제</button></td>
           </tr>`;
       }).join("");
 
       wrap.innerHTML = `
         <table class="data-table">
           <thead>
-            <tr><th>No.</th><th>선택</th><th>${nameCol}</th><th>지출원</th><th>${dayCol}</th><th class="num">${amtCol}</th><th>시작일</th><th>사용설정</th></tr>
+            <tr><th>No.</th><th>선택</th><th>${nameCol}</th><th>지출원</th><th>${dayCol}</th><th class="num">${amtCol}</th><th>시작일</th><th>사용설정</th><th>삭제</th></tr>
           </thead>
-          <tbody>${rowsHtml || '<tr><td colspan="8" style="text-align:center;" class="muted">항목이 없습니다.</td></tr>'}</tbody>
+          <tbody>${rowsHtml || '<tr><td colspan="9" style="text-align:center;" class="muted">항목이 없습니다.</td></tr>'}</tbody>
         </table>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:6px; flex-wrap:wrap;">
           <div class="row-actions">
             <button type="button" id="rb-sel-all" class="btn-lime">전체선택</button>
             <button type="button" id="rb-desel-all" class="btn-lime">선택해제</button>
           </div>
-          <button type="button" id="rb-save-selected" class="btn-lime">선택된 목록 수정</button>
+          <div class="row-actions">
+            <button type="button" id="rb-save-selected" class="btn-lime">선택된 목록 수정</button>
+            <button type="button" id="rb-del-selected" class="btn-secondary" style="color:var(--red);">선택된 목록 삭제</button>
+          </div>
         </div>`;
+
+      wrap.querySelectorAll(".btn-rb-del").forEach((b) => b.addEventListener("click", async () => {
+        if (!confirm("선택한 고정지출 항목을 삭제할까요?")) return;
+        const target = dbState.recurring_rules.find((x) => x.id === b.dataset.id);
+        if (target) {
+          for (const a of dbState.accounts) {
+            if (a.type === t && (a.id === target.to_account_id || a.name === target.name)) {
+              a._skipAutoRule = true;
+            }
+          }
+        }
+        dbState.recurring_rules = dbState.recurring_rules.filter((x) => x.id !== b.dataset.id);
+        await saveState();
+        renderCurrentView();
+      }));
 
       document.getElementById("rb-sel-all").addEventListener("click", () => {
         wrap.querySelectorAll(".rb-chk").forEach((c) => c.checked = true);
       });
       document.getElementById("rb-desel-all").addEventListener("click", () => {
         wrap.querySelectorAll(".rb-chk").forEach((c) => c.checked = false);
+      });
+      document.getElementById("rb-del-selected").addEventListener("click", async () => {
+        const checkedRows = [...wrap.querySelectorAll("tbody tr")].filter((tr) => tr.querySelector(".rb-chk")?.checked);
+        if (checkedRows.length === 0) { alert("삭제할 항목을 선택하세요."); return; }
+        if (!confirm(`선택한 ${checkedRows.length}건을 삭제할까요?`)) return;
+        const delIds = new Set(checkedRows.map((tr) => tr.dataset.ruleId));
+        for (const r of dbState.recurring_rules) {
+          if (delIds.has(r.id)) {
+            for (const a of dbState.accounts) {
+              if (a.type === t && (a.id === r.to_account_id || a.name === r.name)) {
+                a._skipAutoRule = true;
+              }
+            }
+          }
+        }
+        dbState.recurring_rules = dbState.recurring_rules.filter((x) => !delIds.has(x.id));
+        await saveState();
+        renderCurrentView();
       });
       document.getElementById("rb-save-selected").addEventListener("click", async () => {
         const checkedRows = [...wrap.querySelectorAll("tbody tr")].filter((tr) => tr.querySelector(".rb-chk")?.checked);
