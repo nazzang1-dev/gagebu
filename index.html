@@ -530,7 +530,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v5.3</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v5.4</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -5647,6 +5647,27 @@
       });
 
 
+
+      document.addEventListener("focusin", (e) => {
+        const el = e.target;
+        if (!el || !el.classList || !el.classList.contains("money-input")) return;
+        if (el.value.trim() === "0") {
+          el.dataset.wasZero = "1";
+          if (!el.placeholder) el.placeholder = "0";
+          el.value = "";
+        } else {
+          delete el.dataset.wasZero;
+        }
+      });
+
+      document.addEventListener("focusout", (e) => {
+        const el = e.target;
+        if (!el || !el.classList || !el.classList.contains("money-input")) return;
+        if (el.value.trim() === "" && el.dataset.wasZero === "1") {
+          el.value = "0";
+        }
+        delete el.dataset.wasZero;
+      });
 
       document.addEventListener("input", (e) => {
         const el = e.target;
