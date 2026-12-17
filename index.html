@@ -530,7 +530,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v5.8</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v6.1</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -772,12 +772,33 @@
       </section>
 
       <!-- 6. 고정지출설정 -->
+      <section id="view-income-rules" class="view-panel">
+        <div class="card-box">
+          <h2 style="margin-top:0;">고정수입설정</h2>
+          <form id="income-rule-form" class="form-grid" style="margin-bottom:10px;">
+            <input type="hidden" name="rule_id" id="inc-rule-edit-id" />
+            <label>입금계좌(+) <select name="to_account_id" id="inc-rule-account-select"></select></label>
+            <label>수입항목 <select name="major_category" id="inc-rule-cat"></select></label>
+            <label>고정수입명 <input name="name" required placeholder="예: 월급 / 임대수입" /></label>
+            <label>입금일(매월) <input name="day_of_month" type="number" min="1" max="31" value="1" required /></label>
+            <label>월입금액(0=미확정) <input name="default_amount" type="text" inputmode="numeric" class="money-input" value="0" style="text-align:right;" /></label>
+            <label>시작일 <input name="starts_on" type="date" /></label>
+            <button id="inc-rule-submit-btn" class="btn-lime" type="submit">고정수입추가</button>
+          </form>
+          <table class="data-table">
+            <thead>
+              <tr><th>No.</th><th>수입항목</th><th>입금계좌</th><th>고정수입명</th><th>입금일</th><th class="num">월입금액</th><th>시작일</th><th>수정</th><th>삭제</th></tr>
+            </thead>
+            <tbody id="inc-rules-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
       <section id="view-rules" class="view-panel">
         <div class="card-box">
           <h2 style="margin-top:0;">고정지출설정</h2>
           <div class="subtabs" id="rules-subtabs">
             <button class="subtab active" data-rtab="bank" type="button">지갑/통장</button>
-            <button class="subtab" data-rtab="card_use" type="button">카드사용</button>
             <button class="subtab" data-rtab="savings" type="button">적금 고정납입</button>
             <button class="subtab" data-rtab="insurance" type="button">보험 고정납입</button>
             <button class="subtab" data-rtab="loan" type="button">대출 고정상환</button>
@@ -951,6 +972,7 @@
       <div class="side-group">
         <h3>가계부설정</h3>
         <button class="side-btn" data-view="settings" type="button">통장/카드설정</button>
+        <button class="side-btn" data-view="income-rules" type="button">고정수입설정</button>
         <button class="side-btn" data-view="rules" type="button">고정지출설정</button>
         <button class="side-btn" data-view="income-cats" type="button">수입항목설정</button>
         <button class="side-btn" data-view="expense-cats" type="button">지출항목설정</button>
@@ -1244,6 +1266,11 @@
       overdue: "미납", needs_review: "확인필요", excluded: "제외", cancelled: "취소",
     };
 
+    function getLocalTodayIso() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
     const _initNow = new Date();
     const ui = {
       month: `${_initNow.getFullYear()}-${String(_initNow.getMonth() + 1).padStart(2, "0")}`,
@@ -1508,6 +1535,9 @@
       return dbState.transactions.filter((tx) => {
         if (claimedByOtherMonth.has(tx.id)) return false;
         if (!inWindow(tx.date || "")) return false;
+        if (rule.type === "fixed_income") {
+          return tx.type === "수입작성" && ((tx.memo || "").trim() === rName || (tx.memo || "").includes(rName));
+        }
         if (rule.type === "savings") {
           return tx.type === "적금납입" && (tx.to_account_raw === rName || (tx.memo || "").trim() === rName);
         }
@@ -1761,7 +1791,7 @@
         const paymentMethod = rule.payment_method || "bank";
         const ruleType = rule.type || "fixed_expense";
         const accId = occ.override_account_id || rule.from_account_id || null;
-        const isCashOutflow = paymentMethod !== "card";
+        const isCashOutflow = paymentMethod !== "card" && ruleType !== "fixed_income";
 
         if (isCashOutflow) {
           if (occ.expected_amount === null || occ.expected_amount === undefined) {
@@ -2136,6 +2166,7 @@
       else if (ui.view === "cardpay") renderCardPay();
       else if (ui.view === "transactions") renderTransactions();
       else if (ui.view === "settings") renderSettings();
+      else if (ui.view === "income-rules") renderIncomeRules();
       else if (ui.view === "rules") renderRules();
       else if (ui.view === "income-cats") renderIncomeCats();
       else if (ui.view === "expense-cats") renderExpenseCats();
@@ -2713,7 +2744,7 @@
                   </td>
                   <th style="width:95px; text-align:center;">시작일</th>
                   <td>
-                    <input type="date" id="st-card-start" value="${new Date().toISOString().slice(0, 10)}" style="width:135px;" />
+                    <input type="date" id="st-card-start" value="${getLocalTodayIso()}" style="width:135px;" />
                   </td>
                 </tr>
                 <tr>
@@ -3064,7 +3095,7 @@
           <form id="acc-edit-form" class="form-grid" style="margin-bottom:10px; border:1px solid var(--border); padding:10px; border-radius:4px; background:#f8fafc;">
             <input type="hidden" name="acc_id" id="st-acc-id" />
             <label>${label}명 <input name="name" id="st-acc-name" required /></label>
-            <label>잔액날짜 <input name="opening_date" id="st-acc-date" type="date" value="${new Date().toISOString().slice(0, 10)}" /></label>
+            <label>잔액날짜 <input name="opening_date" id="st-acc-date" type="date" value="${getLocalTodayIso()}" /></label>
             <label>시작잔액 <input name="opening_balance" id="st-acc-bal" type="text" inputmode="numeric" class="money-input" data-allow-negative="1" value="0" style="text-align:right;" /></label>
             <label>사용설정
               <select name="active" id="st-acc-active">
@@ -3110,7 +3141,13 @@
         }));
         box.querySelectorAll(".st-del-acc").forEach((btn) => btn.addEventListener("click", async () => {
           if (!confirm("이 통장 설정을 삭제할까요? (기존 거래 내역은 유지됩니다)")) return;
+          const delAcc = dbState.accounts.find((x) => x.id === btn.dataset.id);
           dbState.accounts = dbState.accounts.filter((x) => x.id !== btn.dataset.id);
+          if (delAcc && (delAcc.type === "savings" || delAcc.type === "insurance" || delAcc.type === "loan")) {
+            dbState.recurring_rules = dbState.recurring_rules.filter(
+              (r) => !(r.type === delAcc.type && (r.to_account_id === delAcc.id || r.name === delAcc.name))
+            );
+          }
           await saveState();
           renderCurrentView();
         }));
@@ -3876,6 +3913,64 @@
       }
     }
 
+    function renderIncomeRules() {
+      const catSel = document.getElementById("inc-rule-cat");
+      if (catSel) {
+        const prevCat = catSel.value || "일반수입";
+        const incCats = dbState.categories
+          .filter((c) => c.kind === "income")
+          .sort((a, b) => (a.display_order || 9999) - (b.display_order || 9999));
+        catSel.innerHTML = '<option value="일반수입">일반수입</option>'
+          + incCats.filter((c) => c.name !== "일반수입").map((c) => `<option value="${c.name}">${c.name}</option>`).join("");
+        if ([...catSel.options].some((o) => o.value === prevCat)) catSel.value = prevCat;
+      }
+      const accSel = document.getElementById("inc-rule-account-select");
+      if (accSel) {
+        const prevAcc = accSel.value;
+        accSel.innerHTML = '<option value="">선택 안 함</option>' + dbState.accounts.filter((a) => a.active !== false)
+          .map((a) => `<option value="${a.id}">${a.name} (${a.type})</option>`).join("");
+        if (prevAcc) accSel.value = prevAcc;
+      }
+      const startInput = document.querySelector('#income-rule-form input[name="starts_on"]');
+      if (startInput && !startInput.value) startInput.value = getLocalTodayIso();
+
+      const accMap = Object.fromEntries(dbState.accounts.map((a) => [a.id, a.name]));
+      const filtered = dbState.recurring_rules.filter((r) => r.type === "fixed_income");
+      const tbody = document.getElementById("inc-rules-tbody");
+      tbody.innerHTML = filtered.map((r, idx) => `
+        <tr>
+          <td style="text-align:center;">${idx + 1}</td>
+          <td>${r.major_category || "일반수입"}</td>
+          <td>${accMap[r.to_account_id] || "-"}</td>
+          <td>${r.name}</td>
+          <td>매월 ${r.day_of_month}일</td>
+          <td class="num">${fmtKrw(r.default_amount)}</td>
+          <td>${r.starts_on || "-"}</td>
+          <td style="text-align:center;"><button type="button" class="btn-lime btn-edit-inc-rule" data-id="${r.id}">수정</button></td>
+          <td style="text-align:center;"><button type="button" class="btn-secondary btn-del-inc-rule" data-id="${r.id}">삭제</button></td>
+        </tr>`).join("") || '<tr><td colspan="9" style="text-align:center;" class="muted">※설정한 고정수입이 없습니다.</td></tr>';
+
+      tbody.querySelectorAll(".btn-edit-inc-rule").forEach((b) => b.addEventListener("click", () => {
+        const r = dbState.recurring_rules.find((x) => x.id === b.dataset.id);
+        if (!r) return;
+        const f = document.getElementById("income-rule-form");
+        document.getElementById("inc-rule-edit-id").value = r.id;
+        f.name.value = r.name || "";
+        f.to_account_id.value = r.to_account_id || "";
+        if (catSel) catSel.value = [...catSel.options].some((o) => o.value === (r.major_category || "일반수입")) ? (r.major_category || "일반수입") : "일반수입";
+        f.day_of_month.value = r.day_of_month || 1;
+        f.default_amount.value = r.default_amount != null ? fmtMoneyVal(r.default_amount) : "0";
+        f.starts_on.value = r.starts_on || "";
+        document.getElementById("inc-rule-submit-btn").textContent = "고정수입수정";
+      }));
+      tbody.querySelectorAll(".btn-del-inc-rule").forEach((b) => b.addEventListener("click", async () => {
+        if (!confirm("삭제할까요?")) return;
+        dbState.recurring_rules = dbState.recurring_rules.filter((x) => x.id !== b.dataset.id);
+        await saveState();
+        renderIncomeRules();
+      }));
+    }
+
     function renderRules() {
       const t = ui.rulesTab || "bank";
       const isBatchTab = t === "savings" || t === "insurance" || t === "loan";
@@ -3894,7 +3989,7 @@
         const nameInput = document.querySelector('#rule-form input[name="name"]');
         if (nameInput) nameInput.placeholder = isSavInsCard ? "적금명/보험명 입력" : "예: 아파트 관리비";
         const startInput = document.querySelector('#rule-form input[name="starts_on"]');
-        if (startInput && !startInput.value) startInput.value = new Date().toISOString().slice(0, 10);
+        if (startInput && !startInput.value) startInput.value = getLocalTodayIso();
 
         if (isSavInsCard) {
           const tgtSel = document.getElementById("rule-target-select");
@@ -4063,16 +4158,15 @@
                 <option value="0" ${r.active === false ? "selected" : ""}>미사용</option>
               </select>
             </td>
-            <td style="text-align:center;"><button type="button" class="btn-secondary btn-rb-del" data-id="${r.id}">삭제</button></td>
           </tr>`;
       }).join("");
 
       const insNote = t === "insurance"
-        ? `<div style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">적립형 보험을 추가·설정하는 곳입니다. (지출원에서 통장뿐만 아니라 카드도 선택 가능합니다.)<br/>적립이 되지 않는 보장성 보험은 상단의 [카드사용] 또는 [지갑/통장] 탭에 등록해 주세요.</div>`
+        ? `<div style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">적립형 보험을 추가·설정하는 곳입니다. (지출원에서 통장뿐만 아니라 카드도 선택 가능합니다.)<br/>적립이 되지 않는 보장성 보험은 상단의 [지출작성] 또는 [카드사용]에 등록해 주세요.</div>`
         : "";
 
       const intTh = t === "loan" ? '<th class="num">대출이자</th>' : "";
-      const colSpanCnt = t === "loan" ? 10 : 9;
+      const colSpanCnt = t === "loan" ? 9 : 8;
       const loanNote = t === "loan"
         ? `<div style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">월상환액은 대출원금에서 공제되며, 대출이자는 대출원금 변동 없이 지출원 계좌에서만 출금됩니다.</div>`
         : "";
@@ -4080,7 +4174,7 @@
       wrap.innerHTML = `
         <table class="data-table">
           <thead>
-            <tr><th>No.</th><th>선택</th><th>${nameCol}</th><th>지출원</th><th>${dayCol}</th><th class="num">${amtCol}</th>${intTh}<th>시작일</th><th>사용설정</th><th>삭제</th></tr>
+            <tr><th>No.</th><th>선택</th><th>${nameCol}</th><th>지출원</th><th>${dayCol}</th><th class="num">${amtCol}</th>${intTh}<th>시작일</th><th>사용설정</th></tr>
           </thead>
           <tbody>${rowsHtml || `<tr><td colspan="${colSpanCnt}" style="text-align:center;" class="muted">항목이 없습니다.</td></tr>`}</tbody>
         </table>
@@ -4089,51 +4183,15 @@
             <button type="button" id="rb-sel-all" class="btn-lime">전체선택</button>
             <button type="button" id="rb-desel-all" class="btn-lime">선택해제</button>
           </div>
-          <div class="row-actions">
-            <button type="button" id="rb-save-selected" class="btn-lime">선택된 목록 수정</button>
-            <button type="button" id="rb-del-selected" class="btn-secondary" style="color:var(--red);">선택된 목록 삭제</button>
-          </div>
+          <button type="button" id="rb-save-selected" class="btn-lime">선택된 목록 수정</button>
         </div>
         ${insNote}${loanNote}`;
-
-      wrap.querySelectorAll(".btn-rb-del").forEach((b) => b.addEventListener("click", async () => {
-        if (!confirm("선택한 고정지출 항목을 삭제할까요?")) return;
-        const target = dbState.recurring_rules.find((x) => x.id === b.dataset.id);
-        if (target) {
-          for (const a of dbState.accounts) {
-            if (a.type === t && (a.id === target.to_account_id || a.name === target.name)) {
-              a._skipAutoRule = true;
-            }
-          }
-        }
-        dbState.recurring_rules = dbState.recurring_rules.filter((x) => x.id !== b.dataset.id);
-        await saveState();
-        renderCurrentView();
-      }));
 
       document.getElementById("rb-sel-all").addEventListener("click", () => {
         wrap.querySelectorAll(".rb-chk").forEach((c) => c.checked = true);
       });
       document.getElementById("rb-desel-all").addEventListener("click", () => {
         wrap.querySelectorAll(".rb-chk").forEach((c) => c.checked = false);
-      });
-      document.getElementById("rb-del-selected").addEventListener("click", async () => {
-        const checkedRows = [...wrap.querySelectorAll("tbody tr")].filter((tr) => tr.querySelector(".rb-chk")?.checked);
-        if (checkedRows.length === 0) { alert("삭제할 항목을 선택하세요."); return; }
-        if (!confirm(`선택한 ${checkedRows.length}건을 삭제할까요?`)) return;
-        const delIds = new Set(checkedRows.map((tr) => tr.dataset.ruleId));
-        for (const r of dbState.recurring_rules) {
-          if (delIds.has(r.id)) {
-            for (const a of dbState.accounts) {
-              if (a.type === t && (a.id === r.to_account_id || a.name === r.name)) {
-                a._skipAutoRule = true;
-              }
-            }
-          }
-        }
-        dbState.recurring_rules = dbState.recurring_rules.filter((x) => !delIds.has(x.id));
-        await saveState();
-        renderCurrentView();
       });
       document.getElementById("rb-save-selected").addEventListener("click", async () => {
         const checkedRows = [...wrap.querySelectorAll("tbody tr")].filter((tr) => tr.querySelector(".rb-chk")?.checked);
@@ -4214,7 +4272,7 @@
     function renderAccountsPlan() {
       const plan = computeMonthlyPlan(ui.month);
       document.getElementById("ap-month-label").textContent = ui.month;
-      const nowIso = new Date().toISOString().slice(0, 10);
+      const nowIso = getLocalTodayIso();
       const ledgerBals = computeAccountBalancesAsOf(nowIso);
       const tbody = document.getElementById("accounts-plan-tbody");
       tbody.innerHTML = "";
@@ -5236,7 +5294,7 @@
         switchView("accounts-plan");
       });
       document.getElementById("btn-open-today-entry").addEventListener("click", () => {
-        const today = new Date().toISOString().slice(0, 10);
+        const today = getLocalTodayIso();
         openEntryPopup(ui.calendarMode, today);
       });
       document.getElementById("entry-modal-close").addEventListener("click", () => {
@@ -5420,6 +5478,41 @@
         renderCurrentView();
       });
 
+      document.getElementById("income-rule-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const f = e.target;
+        const editId = document.getElementById("inc-rule-edit-id").value;
+        const majCat = f.major_category?.value || "일반수입";
+        const amt = f.default_amount.value.trim() === "" || parseMoney(f.default_amount.value) === 0 ? null : parseMoney(f.default_amount.value);
+        if (editId) {
+          const r = dbState.recurring_rules.find((x) => x.id === editId);
+          if (r) {
+            r.name = f.name.value;
+            r.day_of_month = Number(f.day_of_month.value);
+            r.default_amount = amt;
+            r.to_account_id = f.to_account_id.value || null;
+            r.major_category = majCat;
+            r.starts_on = f.starts_on.value || null;
+          }
+        } else {
+          dbState.recurring_rules.push({
+            id: newId("rule_inc"), name: f.name.value, type: "fixed_income",
+            day_of_month: Number(f.day_of_month.value), default_amount: amt,
+            from_account_id: null,
+            to_account_id: f.to_account_id.value || null,
+            major_category: majCat,
+            minor_category: null,
+            payment_method: "income",
+            starts_on: f.starts_on.value || null, active: true, holiday_policy: "keep",
+          });
+        }
+        f.reset();
+        document.getElementById("inc-rule-edit-id").value = "";
+        document.getElementById("inc-rule-submit-btn").textContent = "고정수입추가";
+        await saveState();
+        renderCurrentView();
+      });
+
       document.getElementById("rule-major-cat").addEventListener("change", syncRuleMinorCategories);
       document.getElementById("rule-form").addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -5473,7 +5566,7 @@
           || cleanForAmt.match(/([0-9]{1,3}(?:,[0-9]{3})+)/);
         if (amtMatch) amount = Number(amtMatch[1].replace(/,/g, ""));
 
-        const curYear = (document.getElementById("tx-date-input")?.value || new Date().toISOString().slice(0, 10)).slice(0, 4);
+        const curYear = (document.getElementById("tx-date-input")?.value || getLocalTodayIso()).slice(0, 4);
         let date = null;
         const fullDateM = text.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
         const shortDateM = text.match(/(?:^|[\s\n])(\d{1,2})[/.월]\s*(\d{1,2})일?(?=[\s\n:]|$)/);
@@ -5761,7 +5854,7 @@
 
       tbody.innerHTML = occs.map((occ) => {
         const rule = dbState.recurring_rules.find((r) => r.id === occ.rule_id) || {};
-        const accId = occ.override_account_id || rule.from_account_id || "";
+        const accId = occ.override_account_id || (rule.type === "fixed_income" ? rule.to_account_id : rule.from_account_id) || "";
         const amtVal = occ.expected_amount != null ? fmtMoneyVal(occ.expected_amount) : "0";
         const dateVal = occ.paid_date || occ.due_date;
         const accOpts = '<option value="">선택</option>'
@@ -5931,7 +6024,16 @@
 
           const cardObj = dbState.cards.find((c) => c.id === accId);
           const txId = newId("tx");
-          if (cardObj) {
+          if (rule.type === "fixed_income") {
+            dbState.transactions.push({
+              id: txId, date: dt, type: "수입작성", amount: amt,
+              major_category: rule.major_category || "일반수입",
+              minor_category: null,
+              from_account_id: null,
+              to_account_id: accId, account_raw: accMap[accId] || null,
+              memo: rule.name || "고정수입",
+            });
+          } else if (cardObj) {
             dbState.transactions.push({
               id: txId, date: dt, type: "카드사용", amount: amt,
               card_id: cardObj.id, card_raw: cardObj.name,
@@ -5984,7 +6086,7 @@
       if (dbState.accounts.length === 0) {
         dbState.accounts.push({
           id: "acc_cash_wallet", name: "현금 지갑", type: "cash",
-          source_type: "지갑(현금)", opening_date: new Date().toISOString().slice(0, 10),
+          source_type: "지갑(현금)", opening_date: getLocalTodayIso(),
           opening_balance: 0, active: true, display_order: 1,
         });
       }
@@ -6141,7 +6243,7 @@
       const y = ui.annivYear;
       document.getElementById("anniv-year-label").textContent = `${y} 년`;
       document.getElementById("anniv-col-year").textContent = `${y} 기념일`;
-      const todayIso = new Date().toISOString().slice(0, 10);
+      const todayIso = getLocalTodayIso();
       document.getElementById("anniv-today-label").textContent = `:: Today : ${todayIso}`;
       const todayMs = new Date(todayIso + "T00:00:00").getTime();
 
@@ -6444,7 +6546,7 @@
             b.classList.toggle("active", b === btn);
           });
           if (act === "entry") {
-            const today = new Date().toISOString().slice(0, 10);
+            const today = getLocalTodayIso();
             openEntryPopup(ui.calendarMode || "지출작성", today);
           } else if (act === "main") {
             goTodayMain();
