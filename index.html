@@ -530,7 +530,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v5.0</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v5.3</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -804,6 +804,10 @@
               지갑/통장고정지출에 적금,보험,대출상환 고정지출을 설정하지 마세요..통계와 잔액이 틀려집니다..<br/>
               보험,적금,대출상환은 상단에 [적금 고정납입] [보험 고정납입] [대출 고정상환] 를 클릭하여 설정하세요.<br/>
               대출고정이자납부는 이곳에 설정하시면 됩니다.
+            </div>
+            <div id="rules-card-warn" class="hidden" style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">
+              적립이 되지 않는 보장성 보험이나 정기적으로 결제되는 통신요금 등을 등록하는 곳입니다.<br/>
+              적립형 보험은 상단의 [보험 고정납입] 탭에 추가해 주세요. (지출원에서 카드도 선택 가능합니다.)
             </div>
           </div>
           <div id="rules-batch-wrap" class="hidden"></div>
@@ -2365,7 +2369,7 @@
             addDelta(findAcc(tx.to_account_id, tx.to_account_raw), tx.date, true, amt);
           } else if (tx.type === "대출상환") {
             addDelta(findAcc(tx.from_account_id, tx.account_raw), tx.date, false, amt);
-            addDelta(findAcc(tx.to_account_id, tx.to_account_raw), tx.date, true, Number(tx.principal_amount || amt));
+            addDelta(findAcc(tx.to_account_id, tx.to_account_raw), tx.date, true, Number(tx.principal_amount ?? amt));
           }
         }
 
@@ -3828,6 +3832,7 @@
         document.getElementById("wrap-rule-major")?.classList.toggle("hidden", !hasCatCols);
         document.getElementById("wrap-rule-minor")?.classList.toggle("hidden", !hasCatCols);
         document.getElementById("rules-bank-warn")?.classList.toggle("hidden", t !== "bank");
+        document.getElementById("rules-card-warn")?.classList.toggle("hidden", t !== "card_use");
         const nameInput = document.querySelector('#rule-form input[name="name"]');
         if (nameInput) nameInput.placeholder = isSavInsCard ? "적금명/보험명 입력" : "예: 아파트 관리비";
         const startInput = document.querySelector('#rule-form input[name="starts_on"]');
@@ -3978,7 +3983,12 @@
         for (let d = 1; d <= 31; d++) {
           dayOpts += `<option value="${d}" ${Number(r.day_of_month || 1) === d ? "selected" : ""}>${d} 일</option>`;
         }
-        const amtStr = r.default_amount != null ? fmtMoneyVal(r.default_amount) : "0";
+        const amtStr = t === "loan"
+          ? fmtMoneyVal(r.principal_amount != null ? r.principal_amount : (r.default_amount ?? 0))
+          : (r.default_amount != null ? fmtMoneyVal(r.default_amount) : "0");
+        const intCell = t === "loan"
+          ? `<td class="num"><input type="text" inputmode="numeric" class="rb-interest money-input" value="${fmtMoneyVal(r.interest_amount ?? 0)}" style="width:90px; text-align:right;" /></td>`
+          : "";
         return `
           <tr data-rule-id="${r.id}">
             <td style="text-align:center;">${idx + 1}</td>
@@ -3987,6 +3997,7 @@
             <td><select class="rb-acc">${accOpts}</select></td>
             <td><select class="rb-day">${dayOpts}</select></td>
             <td class="num"><input type="text" inputmode="numeric" class="rb-amt money-input" value="${amtStr}" style="width:100px; text-align:right;" /></td>
+            ${intCell}
             <td><input type="date" class="rb-start" value="${r.starts_on || ""}" /></td>
             <td>
               <select class="rb-active">
@@ -3998,12 +4009,22 @@
           </tr>`;
       }).join("");
 
+      const insNote = t === "insurance"
+        ? `<div style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">적립형 보험을 추가·설정하는 곳입니다. (지출원에서 통장뿐만 아니라 카드도 선택 가능합니다.)<br/>적립이 되지 않는 보장성 보험은 상단의 [카드사용] 또는 [지갑/통장] 탭에 등록해 주세요.</div>`
+        : "";
+
+      const intTh = t === "loan" ? '<th class="num">대출이자</th>' : "";
+      const colSpanCnt = t === "loan" ? 10 : 9;
+      const loanNote = t === "loan"
+        ? `<div style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">월상환액은 대출원금에서 공제되며, 대출이자는 대출원금 변동 없이 지출원 계좌에서만 출금됩니다.</div>`
+        : "";
+
       wrap.innerHTML = `
         <table class="data-table">
           <thead>
-            <tr><th>No.</th><th>선택</th><th>${nameCol}</th><th>지출원</th><th>${dayCol}</th><th class="num">${amtCol}</th><th>시작일</th><th>사용설정</th><th>삭제</th></tr>
+            <tr><th>No.</th><th>선택</th><th>${nameCol}</th><th>지출원</th><th>${dayCol}</th><th class="num">${amtCol}</th>${intTh}<th>시작일</th><th>사용설정</th><th>삭제</th></tr>
           </thead>
-          <tbody>${rowsHtml || '<tr><td colspan="9" style="text-align:center;" class="muted">항목이 없습니다.</td></tr>'}</tbody>
+          <tbody>${rowsHtml || `<tr><td colspan="${colSpanCnt}" style="text-align:center;" class="muted">항목이 없습니다.</td></tr>`}</tbody>
         </table>
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:6px; flex-wrap:wrap;">
           <div class="row-actions">
@@ -4014,7 +4035,8 @@
             <button type="button" id="rb-save-selected" class="btn-lime">선택된 목록 수정</button>
             <button type="button" id="rb-del-selected" class="btn-secondary" style="color:var(--red);">선택된 목록 삭제</button>
           </div>
-        </div>`;
+        </div>
+        ${insNote}${loanNote}`;
 
       wrap.querySelectorAll(".btn-rb-del").forEach((b) => b.addEventListener("click", async () => {
         if (!confirm("선택한 고정지출 항목을 삭제할까요?")) return;
@@ -4066,7 +4088,15 @@
           r.payment_method = dbState.cards.some((c) => c.id === fromId) ? "card" : "bank";
           r.day_of_month = Number(tr.querySelector(".rb-day").value || 1);
           const amt = parseMoney(tr.querySelector(".rb-amt").value);
-          r.default_amount = amt === 0 ? null : amt;
+          if (t === "loan") {
+            const intAmt = parseMoney(tr.querySelector(".rb-interest")?.value || 0);
+            const totalAmt = amt + intAmt;
+            r.principal_amount = amt;
+            r.interest_amount = intAmt;
+            r.default_amount = totalAmt === 0 ? null : totalAmt;
+          } else {
+            r.default_amount = amt === 0 ? null : amt;
+          }
           r.starts_on = tr.querySelector(".rb-start").value || null;
           r.active = tr.querySelector(".rb-active").value === "1";
         }
@@ -4112,7 +4142,7 @@
           add(findAcc(tx.to_account_id, tx.to_account_raw), amt);
         } else if (tx.type === "대출상환") {
           add(findAcc(tx.from_account_id, tx.account_raw), -amt);
-          add(findAcc(tx.to_account_id, tx.to_account_raw), Number(tx.principal_amount || amt));
+          add(findAcc(tx.to_account_id, tx.to_account_raw), Number(tx.principal_amount ?? amt));
         }
       }
       for (const a of dbState.accounts) {
@@ -4817,7 +4847,7 @@
           pushEntry(findAcc(tx.to_account_id, tx.to_account_raw), d, tx.memo || tp, amt, 0);
           pushEntry(findAcc(tx.from_account_id, tx.account_raw), d, tx.memo || tp, 0, amt);
         } else if (tp === "대출상환") {
-          pushEntry(findAcc(tx.to_account_id, tx.to_account_raw), d, tx.memo || tp, Number(tx.principal_amount || amt), 0);
+          pushEntry(findAcc(tx.to_account_id, tx.to_account_raw), d, tx.memo || tp, Number(tx.principal_amount ?? amt), 0);
           pushEntry(findAcc(tx.from_account_id, tx.account_raw), d, tx.memo || tp, 0, amt);
         }
       }
@@ -5702,7 +5732,7 @@
             linkedTx.from_account_id = newAccId;
             linkedTx.account_raw = accMap[newAccId] || null;
             linkedTx.amount = newAmt;
-            if (linkedTx.type === "대출상환") linkedTx.principal_amount = newAmt;
+            if (linkedTx.type === "대출상환") linkedTx.principal_amount = Math.max(0, newAmt - Number(linkedTx.interest_amount || 0));
             occ.tx_id = linkedTx.id;
           }
         }
@@ -5836,13 +5866,20 @@
             else if (rule.type === "loan" && !(rule.name || "").includes("이자")) txType = "대출상환";
 
             const cats = txType === "지출작성" ? resolveRuleCategories(rule) : { major: null, minor: null };
+            const loanInt = txType === "대출상환" ? Number(rule.interest_amount || 0) : null;
+            const loanPrin = txType === "대출상환"
+              ? (rule.principal_amount != null && amt === Number(rule.principal_amount || 0) + Number(rule.interest_amount || 0)
+                ? Number(rule.principal_amount)
+                : Math.max(0, amt - loanInt))
+              : null;
             dbState.transactions.push({
               id: txId, date: dt, type: txType, amount: amt,
-              principal_amount: txType === "대출상환" ? amt : null,
-              interest_amount: txType === "대출상환" ? 0 : null,
+              principal_amount: loanPrin,
+              interest_amount: loanInt,
               major_category: cats.major,
               minor_category: cats.minor,
               from_account_id: accId, account_raw: accMap[accId] || null,
+              to_account_id: rule.to_account_id || null,
               memo: rule.name || "고정지출",
             });
           }
