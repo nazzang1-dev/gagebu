@@ -520,7 +520,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v4.4</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v4.5</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -1240,7 +1240,7 @@
       annivYear: _initNow.getFullYear(),
       selectedCardId: null,
       bottomTab: "status",
-      settingsTab: "card",
+      settingsTab: "cash",
       settingsActiveFilter: true,
       rulesTab: "bank",
       incomeCatTab: "list",
@@ -1854,6 +1854,12 @@
           b.classList.toggle("active", b.dataset.view === viewName);
         }
       });
+      if (viewName === "settings") {
+        ui.settingsTab = "cash";
+        document.getElementById("settings-subtabs")?.querySelectorAll(".subtab").forEach((x) => {
+          x.classList.toggle("active", x.dataset.stab === "cash");
+        });
+      }
       renderCurrentView();
     }
 
