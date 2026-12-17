@@ -458,9 +458,12 @@
       .calendar-grid { max-width: 100%; width: 100%; }
       .calendar-grid .cal-head-cell { padding: 4px 1px; font-size: 11px; }
       .cal-cell { min-height: 54px; min-width: 0; padding: 2px; font-size: 10px; }
-      .cal-cell-head { font-size: 11px; align-items: flex-start; }
-      .cal-day-wrap { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.05; }
-      .cal-lunar { font-size: 8.5px; padding-left: 4px; }
+      .cal-cell-head { font-size: 11px; align-items: flex-start; gap: 1px; }
+      .cal-day-wrap { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.05; flex-shrink: 0; }
+      .cal-day-btn { padding: 0 1px; font-size: 11px; line-height: 1.1; }
+      .cal-lunar { font-size: 8px; padding-left: 1px; }
+      .cal-quick { gap: 1px; flex-shrink: 0; }
+      .cal-quick button { padding: 0 1px; font-size: 11px; line-height: 1.1; }
       .cal-item { font-size: 9px; line-height: 1.15; }
       .card-box { padding: 10px 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
       .data-table th, .data-table td { padding: 4px 5px; font-size: 11px; white-space: nowrap; }
@@ -517,7 +520,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v4.2</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v4.4</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -5507,7 +5510,9 @@
         }, null, 2)], { type: "application/json" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = `ggb_backup_${ui.month}.json`;
+        const _bd = new Date();
+        const backupDate = `${_bd.getFullYear()}-${String(_bd.getMonth() + 1).padStart(2, "0")}-${String(_bd.getDate()).padStart(2, "0")}`;
+        a.download = `ggb_backup_${backupDate}.json`;
         a.click();
       });
 
