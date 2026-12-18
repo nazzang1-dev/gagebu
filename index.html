@@ -530,7 +530,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v6.6</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v6.9</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -1072,6 +1072,7 @@
           <select id="tx-income-cat"></select>
         </label>
         <label id="wrap-amount">금액(원) <input name="amount" type="text" inputmode="numeric" class="money-input" style="text-align:right;" /></label>
+        <label id="wrap-transfer-fee" class="hidden">수수료(원) <input name="transfer_fee" id="tx-transfer-fee" type="text" inputmode="numeric" class="money-input" placeholder="0" style="text-align:right;" /></label>
         <label id="wrap-principal" class="hidden">상환액/원금(원) <input name="principal_amount" type="text" inputmode="numeric" class="money-input" style="text-align:right;" /></label>
         <label id="wrap-interest" class="hidden">이자(원) <input name="interest_amount" type="text" inputmode="numeric" class="money-input" style="text-align:right;" /></label>
         <label id="wrap-from-acc">출금계좌(-) <select name="from_account_id" id="tx-from-acc"></select></label>
@@ -2001,6 +2002,9 @@
       } else {
         f.amount.value = fmtMoneyVal(tx.amount ?? 0);
       }
+      if (f.transfer_fee) {
+        f.transfer_fee.value = targetType === "계좌이체" && Number(tx.fee || 0) > 0 ? fmtMoneyVal(tx.fee) : "";
+      }
       const accByName = Object.fromEntries(dbState.accounts.map((a) => [a.name, a.id]));
       const cardByName = Object.fromEntries(dbState.cards.map((c) => [c.name, c.id]));
       f.from_account_id.value = tx.from_account_id || accByName[tx.account_raw] || "";
@@ -2048,11 +2052,12 @@
       const total = items.reduce((s, t) => s + Number(t.amount || 0), 0);
       document.getElementById("entry-day-list-title").textContent = `:+: ${dateVal} ${txType} 내역 (합계: ${fmtKrw(total)}) :+:`;
       const isTransfer = ["계좌이체", "적금납입", "보험납입", "대출상환"].includes(txType);
+      const showTransferFee = txType === "계좌이체";
       const accMap = Object.fromEntries(dbState.accounts.map((a) => [a.id, a.name]));
       const thead = document.getElementById("entry-day-thead");
       if (thead) {
         thead.innerHTML = isTransfer
-          ? '<tr><th>날짜</th><th>출금계좌(-)</th><th>입금계좌(+)</th><th>사용내용</th><th class="num">금액</th><th>수정/삭제</th></tr>'
+          ? `<tr><th>날짜</th><th>출금계좌(-)</th><th>입금계좌(+)</th><th>사용내용</th><th class="num">금액</th>${showTransferFee ? '<th class="num">수수료</th>' : ""}<th>수정/삭제</th></tr>`
           : '<tr><th>날짜</th><th>유형</th><th>계좌/카드</th><th>대항목</th><th>소항목</th><th>내용</th><th class="num">금액</th><th>수정/삭제</th></tr>';
       }
       const tbody = document.getElementById("entry-day-tbody");
@@ -2069,6 +2074,7 @@
               <td>${toAcc}</td>
               <td>${contentText}</td>
               <td class="num">${fmtKrw(t.amount)}</td>
+              ${showTransferFee ? `<td class="num">${fmtKrw(t.fee || 0)}</td>` : ""}
               <td style="white-space:nowrap;">${actionBtns}</td>
             </tr>`;
         }
@@ -2086,7 +2092,7 @@
             <td class="num">${fmtKrw(t.amount)}</td>
             <td style="white-space:nowrap;">${actionBtns}</td>
           </tr>`;
-      }).join("") || `<tr><td colspan="${isTransfer ? 6 : 8}" style="text-align:center;">등록된 내역이 없습니다.</td></tr>`;
+      }).join("") || `<tr><td colspan="${isTransfer ? (showTransferFee ? 7 : 6) : 8}" style="text-align:center;">등록된 내역이 없습니다.</td></tr>`;
       tbody.querySelectorAll(".btn-edit-tx").forEach((btn) => {
         btn.addEventListener("click", () => {
           const tx = dbState.transactions.find((x) => x.id === btn.dataset.id);
@@ -2116,6 +2122,7 @@
       document.getElementById("wrap-category").classList.toggle("hidden", !isExpenseCat);
       document.getElementById("wrap-income-cat").classList.toggle("hidden", !isIncome);
       document.getElementById("wrap-amount").classList.toggle("hidden", isLoan);
+      document.getElementById("wrap-transfer-fee").classList.toggle("hidden", txType !== "계좌이체");
       document.getElementById("wrap-principal").classList.toggle("hidden", !isLoan);
       document.getElementById("wrap-interest").classList.toggle("hidden", !isLoan);
       document.getElementById("wrap-card").classList.toggle("hidden", !isCard);
@@ -2463,7 +2470,8 @@
             const cb = getCheckCardBank(tx);
             addDelta(findAcc(cb.account_id, cb.account_name), tx.date, false, amt);
           } else if (tx.type === "계좌이체" || tx.type === "적금납입" || tx.type === "보험납입") {
-            addDelta(findAcc(tx.from_account_id, tx.account_raw), tx.date, false, amt);
+            const transferFee = tx.type === "계좌이체" ? Number(tx.fee || 0) : 0;
+            addDelta(findAcc(tx.from_account_id, tx.account_raw), tx.date, false, amt + transferFee);
             addDelta(findAcc(tx.to_account_id, tx.to_account_raw), tx.date, true, amt);
           } else if (tx.type === "대출상환") {
             addDelta(findAcc(tx.from_account_id, tx.account_raw), tx.date, false, amt);
@@ -4276,7 +4284,8 @@
           const cb = getCheckCardBank(tx);
           add(findAcc(cb.account_id, cb.account_name), -amt);
         } else if (tx.type === "계좌이체" || tx.type === "적금납입" || tx.type === "보험납입") {
-          add(findAcc(tx.from_account_id, tx.account_raw), -amt);
+          const transferFee = tx.type === "계좌이체" ? Number(tx.fee || 0) : 0;
+          add(findAcc(tx.from_account_id, tx.account_raw), -(amt + transferFee));
           add(findAcc(tx.to_account_id, tx.to_account_raw), amt);
         } else if (tx.type === "대출상환") {
           add(findAcc(tx.from_account_id, tx.account_raw), -amt);
@@ -4992,8 +5001,9 @@
           const cb = getCheckCardBank(tx);
           pushEntry(findAcc(cb.account_id, cb.account_name), d, `${cb.card.name}${tx.memo ? " - " + tx.memo : ""}`, 0, amt);
         } else if (tp === "계좌이체" || tp === "적금납입" || tp === "보험납입") {
+          const transferFee = tp === "계좌이체" ? Number(tx.fee || 0) : 0;
           pushEntry(findAcc(tx.to_account_id, tx.to_account_raw), d, tx.memo || tp, amt, 0);
-          pushEntry(findAcc(tx.from_account_id, tx.account_raw), d, tx.memo || tp, 0, amt);
+          pushEntry(findAcc(tx.from_account_id, tx.account_raw), d, transferFee > 0 ? `${tx.memo || tp} (수수료 ${fmtKrw(transferFee)} 포함)` : (tx.memo || tp), 0, amt + transferFee);
         } else if (tp === "대출상환") {
           pushEntry(findAcc(tx.to_account_id, tx.to_account_raw), d, tx.memo || tp, Number(tx.principal_amount ?? amt), 0);
           pushEntry(findAcc(tx.from_account_id, tx.account_raw), d, tx.memo || tp, 0, amt);
@@ -5735,6 +5745,7 @@
         const principal = isLoan ? parseMoney(f.principal_amount.value) : null;
         const interest = isLoan ? parseMoney(f.interest_amount.value) : null;
         const amount = isLoan ? (principal + interest) : parseMoney(f.amount.value);
+        const transferFee = txType === "계좌이체" ? parseMoney(f.transfer_fee?.value || "") : 0;
         if (amount <= 0) { document.getElementById("tx-form-msg").textContent = "금액은 0보다 커야 합니다."; return; }
         const accMap = Object.fromEntries(dbState.accounts.map((a) => [a.id, a.name]));
         const cardMap = Object.fromEntries(dbState.cards.map((c) => [c.id, c.name]));
@@ -5751,6 +5762,7 @@
         }
         const payload = {
           date: f.date.value, type: txType, amount,
+          fee: txType === "계좌이체" ? transferFee : null,
           principal_amount: principal, interest_amount: interest,
           major_category: isExpenseCat ? (f.major_category.value || "일반지출") : (isIncome ? (document.getElementById("tx-income-cat").value || "일반수입") : null),
           minor_category: isExpenseCat ? (f.minor_category.value || "일반지출") : null,
@@ -6295,11 +6307,12 @@
           : cur;
         expr.textContent = prev !== null && op ? `${Number(prev).toLocaleString("ko-KR")} ${op}` : "";
       };
+      const cleanCalcNum = (n) => (Number.isFinite(n) ? Number(n.toPrecision(12)) : 0);
       const compute = (a, b, operator) => {
-        if (operator === "+") return a + b;
-        if (operator === "-") return a - b;
-        if (operator === "*") return a * b;
-        if (operator === "/") return b === 0 ? 0 : a / b;
+        if (operator === "+") return cleanCalcNum(a + b);
+        if (operator === "-") return cleanCalcNum(a - b);
+        if (operator === "*") return cleanCalcNum(a * b);
+        if (operator === "/") return b === 0 ? 0 : cleanCalcNum(a / b);
         return b;
       };
       document.getElementById("btn-calc").addEventListener("click", () => {
@@ -6324,15 +6337,16 @@
         } else if (k === "BS") {
           cur = cur.length > 1 ? cur.slice(0, -1) : "0";
         } else if (k === "%") {
-          cur = String(Number(cur) / 100);
+          cur = String(cleanCalcNum(Number(cur) / 100));
         } else if (k === "MC") {
           mem = 0;
         } else if (k === "MR") {
           cur = String(mem); resetNext = true;
         } else if (k === "M+") {
-          mem += Number(cur); resetNext = true;
+          mem = cleanCalcNum(mem + Number(cur)); resetNext = true;
         } else if (k === "COPY") {
-          try { await navigator.clipboard.writeText(cur); } catch {}
+          const copyVal = String(Math.round(Number(cur) || 0));
+          try { await navigator.clipboard.writeText(copyVal); } catch {}
         } else if (["+", "-", "*", "/"].includes(k)) {
           if (prev !== null && op && !resetNext) {
             cur = String(compute(Number(prev), Number(cur), op));
