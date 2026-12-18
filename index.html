@@ -530,7 +530,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v6.5</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v6.6</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -1191,7 +1191,7 @@
   <div id="fixed-exec-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-content wide">
       <div style="display:flex; justify-content:space-between; align-items:center; background:#1f70b8; color:#fff; padding:6px 10px; border-radius:4px; margin-bottom:8px;">
-        <strong>전문가계부 · 고정지출</strong>
+        <strong id="fixed-exec-title">전문가계부 · 고정지출</strong>
         <button type="button" id="fixed-exec-close" class="btn-secondary" style="padding:2px 8px;">X</button>
       </div>
       <div id="fixed-exec-header" style="background:#cbd5e1; text-align:center; font-weight:700; padding:5px;">:+: 고정지출 :-:</div>
@@ -1199,10 +1199,10 @@
         <thead>
           <tr>
             <th style="width:44px;">선택</th>
-            <th>입금일</th>
-            <th>고정지출명</th>
-            <th>지출원</th>
-            <th class="num">지출액</th>
+            <th id="fx-col-date">입금일</th>
+            <th id="fx-col-name">고정지출명</th>
+            <th id="fx-col-acc">지출원</th>
+            <th id="fx-col-amt" class="num">지출액</th>
             <th style="width:72px;">수 정</th>
           </tr>
         </thead>
@@ -5879,7 +5879,33 @@
         const rule = dbState.recurring_rules.find((r) => r.id === o.rule_id);
         return !rule || rule.type !== "card_payment";
       });
-      document.getElementById("fixed-exec-header").textContent = `:+: 고정지출 [${dueDate}] :+:`;
+      const occTypes = occs.map((o) => (dbState.recurring_rules.find((r) => r.id === o.rule_id) || {}).type);
+      const hasInc = occTypes.some((tp) => tp === "fixed_income");
+      const hasExp = occTypes.some((tp) => tp !== "fixed_income");
+      const modalKind = (hasInc && !hasExp) ? "고정수입" : (hasInc && hasExp ? "고정수입/지출" : "고정지출");
+      const titleEl = document.getElementById("fixed-exec-title");
+      if (titleEl) titleEl.textContent = `전문가계부 · ${modalKind}`;
+      document.getElementById("fixed-exec-header").textContent = `:+: ${modalKind} [${dueDate}] :+:`;
+      const colName = document.getElementById("fx-col-name");
+      const colAcc = document.getElementById("fx-col-acc");
+      const colAmt = document.getElementById("fx-col-amt");
+      const submitBtn = document.getElementById("fixed-exec-submit");
+      if (hasInc && !hasExp) {
+        if (colName) colName.textContent = "고정수입명";
+        if (colAcc) colAcc.textContent = "입금계좌";
+        if (colAmt) colAmt.textContent = "입금액";
+        if (submitBtn) submitBtn.textContent = "선택된 목록 확정";
+      } else if (hasInc && hasExp) {
+        if (colName) colName.textContent = "항목명";
+        if (colAcc) colAcc.textContent = "계좌/카드";
+        if (colAmt) colAmt.textContent = "금액";
+        if (submitBtn) submitBtn.textContent = "선택된 목록 확정";
+      } else {
+        if (colName) colName.textContent = "고정지출명";
+        if (colAcc) colAcc.textContent = "지출원";
+        if (colAmt) colAmt.textContent = "지출액";
+        if (submitBtn) submitBtn.textContent = "선택된 목록 지출";
+      }
       const activeAccs = dbState.accounts.filter((a) => a.active !== false);
       const activeCards = dbState.cards.filter((c) => c.active !== false);
       const tbody = document.getElementById("fixed-exec-tbody");
@@ -6110,7 +6136,17 @@
         await saveState();
         document.getElementById("fixed-exec-modal").classList.add("hidden");
         renderCurrentView();
-        alert(`${count}건이 지출(납부 완료) 처리되었습니다.`);
+        const hadInc = rows.some((tr) => {
+          const occ = dbState.monthly_occurrences.find((o) => o.id === tr.dataset.occId);
+          const rule = occ ? dbState.recurring_rules.find((r) => r.id === occ.rule_id) : null;
+          return rule && rule.type === "fixed_income";
+        });
+        const hadExp = rows.some((tr) => {
+          const occ = dbState.monthly_occurrences.find((o) => o.id === tr.dataset.occId);
+          const rule = occ ? dbState.recurring_rules.find((r) => r.id === occ.rule_id) : null;
+          return !rule || rule.type !== "fixed_income";
+        });
+        alert(hadInc && !hadExp ? `${count}건이 입금(수입 확정) 처리되었습니다.` : (hadInc ? `${count}건이 확정 처리되었습니다.` : `${count}건이 지출(납부 완료) 처리되었습니다.`));
       });
     }
 
