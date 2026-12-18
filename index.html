@@ -530,7 +530,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v7.1</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v7.2</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -5900,7 +5900,7 @@
       const titleEl = document.getElementById("fixed-exec-title");
       if (titleEl) titleEl.textContent = `전문가계부 · ${modalKind}`;
       document.getElementById("fixed-exec-header").textContent = `:+: ${modalKind} [${dueDate}] :+:`;
-      const isLoanRule = (rule) => rule && rule.type === "loan" && !(rule.name || "").includes("이자");
+      const isLoanRule = (rule) => Boolean(rule && rule.type === "loan");
       const hasLoan = occs.some((o) => isLoanRule(dbState.recurring_rules.find((r) => r.id === o.rule_id)));
       const allLoan = hasLoan && occs.every((o) => isLoanRule(dbState.recurring_rules.find((r) => r.id === o.rule_id)));
       const colName = document.getElementById("fx-col-name");
@@ -6160,7 +6160,7 @@
             let txType = "지출작성";
             if (rule.type === "savings") txType = "적금납입";
             else if (rule.type === "insurance") txType = "보험납입";
-            else if (rule.type === "loan" && !(rule.name || "").includes("이자")) txType = "대출상환";
+            else if (rule.type === "loan") txType = "대출상환";
 
             const cats = txType === "지출작성" ? resolveRuleCategories(rule) : { major: null, minor: null };
             const loanInt = txType === "대출상환" ? (isLoan ? intInput : Number(rule.interest_amount || 0)) : null;
