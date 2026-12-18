@@ -530,7 +530,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v7.2</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v7.4</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -824,7 +824,7 @@
             <div id="rules-bank-warn" style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">
               지갑/통장고정지출에 적금,보험,대출상환 고정지출을 설정하지 마세요..통계와 잔액이 틀려집니다..<br/>
               보험,적금,대출상환은 상단에 [적금 고정납입] [보험 고정납입] [대출 고정상환] 를 클릭하여 설정하세요.<br/>
-              대출고정이자납부는 이곳에 설정하시면 됩니다.
+              대출고정이자납부도 상단의 [대출 고정상환] 탭에서 함께 설정하세요. (통장/카드설정에서 등록한 모든 대출은 자동으로 표시됩니다.)
             </div>
             <div id="rules-card-warn" class="hidden" style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">
               적립이 되지 않는 보장성 보험이나 정기적으로 결제되는 통신요금 등을 등록하는 곳입니다.<br/>
@@ -4200,7 +4200,11 @@
       const intTh = t === "loan" ? '<th class="num">대출이자</th>' : "";
       const colSpanCnt = t === "loan" ? 9 : 8;
       const loanNote = t === "loan"
-        ? `<div style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">월상환액은 대출원금에서 공제되며, 대출이자는 대출원금 변동 없이 지출원 계좌에서만 출금됩니다.</div>`
+        ? `<div style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">
+            월상환액은 대출원금에서 공제되며, 대출이자는 대출원금 변동 없이 지출원 계좌에서만 출금됩니다.<br/>
+            대출이자만 납입하는 경우 월상환액을 0으로 두고 대출이자만 입력해 설정할 수 있습니다.<br/>
+            금액이 미확정(0원)이거나 매달 변동되는 경우 0으로 두었다가, 달력에서 해당 [예정] 일정을 클릭해 실제 금액을 입력 후 [선택된 목록 지출]로 확정 처리하세요.
+          </div>`
         : "";
 
       wrap.innerHTML = `
