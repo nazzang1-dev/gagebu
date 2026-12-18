@@ -530,7 +530,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v6.9</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v7.0</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -1204,6 +1204,7 @@
             <th id="fx-col-name">고정지출명</th>
             <th id="fx-col-acc">지출원</th>
             <th id="fx-col-amt" class="num">지출액</th>
+            <th id="fx-col-interest" class="num hidden">대출이자</th>
             <th style="width:72px;">수 정</th>
           </tr>
         </thead>
@@ -1212,6 +1213,7 @@
           <tr class="total-row">
             <td colspan="4" style="text-align:right;">합계</td>
             <td class="num" id="fixed-exec-total">0</td>
+            <td class="num hidden" id="fixed-exec-int-total">0</td>
             <td></td>
           </tr>
         </tfoot>
@@ -5898,10 +5900,17 @@
       const titleEl = document.getElementById("fixed-exec-title");
       if (titleEl) titleEl.textContent = `전문가계부 · ${modalKind}`;
       document.getElementById("fixed-exec-header").textContent = `:+: ${modalKind} [${dueDate}] :+:`;
+      const isLoanRule = (rule) => rule && rule.type === "loan" && !(rule.name || "").includes("이자");
+      const hasLoan = occs.some((o) => isLoanRule(dbState.recurring_rules.find((r) => r.id === o.rule_id)));
+      const allLoan = hasLoan && occs.every((o) => isLoanRule(dbState.recurring_rules.find((r) => r.id === o.rule_id)));
       const colName = document.getElementById("fx-col-name");
       const colAcc = document.getElementById("fx-col-acc");
       const colAmt = document.getElementById("fx-col-amt");
+      const colInt = document.getElementById("fx-col-interest");
+      const intTotalCell = document.getElementById("fixed-exec-int-total");
       const submitBtn = document.getElementById("fixed-exec-submit");
+      if (colInt) colInt.classList.toggle("hidden", !hasLoan);
+      if (intTotalCell) intTotalCell.classList.toggle("hidden", !hasLoan);
       if (hasInc && !hasExp) {
         if (colName) colName.textContent = "고정수입명";
         if (colAcc) colAcc.textContent = "입금계좌";
@@ -5915,7 +5924,7 @@
       } else {
         if (colName) colName.textContent = "고정지출명";
         if (colAcc) colAcc.textContent = "지출원";
-        if (colAmt) colAmt.textContent = "지출액";
+        if (colAmt) colAmt.textContent = allLoan ? "월상환액" : "지출액";
         if (submitBtn) submitBtn.textContent = "선택된 목록 지출";
       }
       const activeAccs = dbState.accounts.filter((a) => a.active !== false);
@@ -5924,31 +5933,52 @@
 
       tbody.innerHTML = occs.map((occ) => {
         const rule = dbState.recurring_rules.find((r) => r.id === occ.rule_id) || {};
+        const isLoan = isLoanRule(rule);
         const accId = occ.override_account_id || (rule.type === "fixed_income" ? rule.to_account_id : rule.from_account_id) || "";
-        const amtVal = occ.expected_amount != null ? fmtMoneyVal(occ.expected_amount) : "0";
+        const intAmt = isLoan
+          ? (occ.override_interest != null ? Number(occ.override_interest) : Number(rule.interest_amount || 0))
+          : 0;
+        const amtNum = isLoan
+          ? (occ.override_principal != null
+            ? Number(occ.override_principal)
+            : (rule.principal_amount != null && !occ.manual_override
+              ? Number(rule.principal_amount)
+              : Math.max(0, Number(occ.expected_amount || 0) - intAmt)))
+          : (occ.expected_amount != null ? Number(occ.expected_amount) : 0);
+        const amtVal = fmtMoneyVal(amtNum);
+        const intVal = fmtMoneyVal(intAmt);
         const dateVal = occ.paid_date || occ.due_date;
         const accOpts = '<option value="">선택</option>'
           + activeAccs.map((a) => `<option value="${a.id}" ${a.id === accId ? "selected" : ""}>${a.name}</option>`).join("")
           + (activeCards.length ? '<optgroup label="신용/체크카드">' + activeCards.map((c) => `<option value="${c.id}" ${c.id === accId ? "selected" : ""}>${c.name} (카드)</option>`).join("") + '</optgroup>' : "");
         const paidBadge = occ.status === "paid" ? ' <span style="color:var(--green); font-size:11px;">[완료]</span>' : "";
         const revertBtn = occ.status === "paid" ? ' <button type="button" class="btn-secondary fx-revert-row">예정전환</button>' : "";
+        const intCell = hasLoan
+          ? (isLoan
+            ? `<td class="num"><input type="text" inputmode="numeric" class="fx-interest money-input" value="${intVal}" style="width:90px; text-align:right;" /></td>`
+            : `<td class="num">-</td>`)
+          : "";
         return `
-          <tr data-occ-id="${occ.id}">
+          <tr data-occ-id="${occ.id}" data-is-loan="${isLoan ? "1" : "0"}">
             <td style="text-align:center;"><input type="checkbox" class="fx-chk" ${occ.status !== "paid" ? "checked" : "disabled"} /></td>
             <td><input type="date" class="fx-date" value="${dateVal}" /></td>
             <td style="text-align:right;">${rule.name || "(일정)"}${paidBadge}</td>
             <td><select class="fx-acc">${accOpts}</select></td>
             <td class="num"><input type="text" inputmode="numeric" class="fx-amt money-input" value="${amtVal}" style="width:100px; text-align:right;" /></td>
+            ${intCell}
             <td style="text-align:center; white-space:nowrap;"><button type="button" class="btn-lime fx-save-row">수 정</button>${revertBtn}</td>
           </tr>`;
-      }).join("") || '<tr><td colspan="6" style="text-align:center;">해당 날짜의 고정지출 항목이 없습니다.</td></tr>';
+      }).join("") || `<tr><td colspan="${hasLoan ? 7 : 6}" style="text-align:center;">해당 날짜의 고정지출 항목이 없습니다.</td></tr>`;
 
       const updateTotal = () => {
         let sum = 0;
+        let intSum = 0;
         tbody.querySelectorAll(".fx-amt").forEach((inp) => sum += parseMoney(inp.value));
+        tbody.querySelectorAll(".fx-interest").forEach((inp) => intSum += parseMoney(inp.value));
         document.getElementById("fixed-exec-total").textContent = sum.toLocaleString("ko-KR");
+        if (intTotalCell) intTotalCell.textContent = intSum.toLocaleString("ko-KR");
       };
-      tbody.querySelectorAll(".fx-amt").forEach((inp) => inp.addEventListener("input", updateTotal));
+      tbody.querySelectorAll(".fx-amt, .fx-interest").forEach((inp) => inp.addEventListener("input", updateTotal));
       updateTotal();
 
       tbody.querySelectorAll(".fx-save-row").forEach((btn) => btn.addEventListener("click", async () => {
@@ -5957,11 +5987,18 @@
         if (!occ) return;
         const newDate = tr.querySelector(".fx-date").value || occ.due_date;
         const newAccId = tr.querySelector(".fx-acc").value || null;
-        const newAmt = parseMoney(tr.querySelector(".fx-amt").value);
+        const newPrin = parseMoney(tr.querySelector(".fx-amt").value);
+        const isLoan = tr.dataset.isLoan === "1";
+        const newInt = isLoan ? parseMoney(tr.querySelector(".fx-interest")?.value || 0) : 0;
+        const newAmt = isLoan ? (newPrin + newInt) : newPrin;
         const accMap = Object.fromEntries(dbState.accounts.map((a) => [a.id, a.name]));
 
         occ.paid_date = newDate;
         occ.override_account_id = newAccId;
+        if (isLoan) {
+          occ.override_principal = newPrin;
+          occ.override_interest = newInt;
+        }
         occ.expected_amount = newAmt;
         occ.manual_override = true;
         if (occ.status === "paid") {
@@ -5976,7 +6013,10 @@
             linkedTx.from_account_id = newAccId;
             linkedTx.account_raw = accMap[newAccId] || null;
             linkedTx.amount = newAmt;
-            if (linkedTx.type === "대출상환") linkedTx.principal_amount = Math.max(0, newAmt - Number(linkedTx.interest_amount || 0));
+            if (linkedTx.type === "대출상환") {
+              linkedTx.principal_amount = isLoan ? newPrin : Math.max(0, newAmt - Number(linkedTx.interest_amount || 0));
+              if (isLoan) linkedTx.interest_amount = newInt;
+            }
             occ.tx_id = linkedTx.id;
           }
         }
@@ -6089,7 +6129,10 @@
           const rule = dbState.recurring_rules.find((r) => r.id === occ.rule_id) || {};
           const dt = tr.querySelector(".fx-date").value || occ.due_date;
           const accId = tr.querySelector(".fx-acc").value || null;
-          const amt = parseMoney(tr.querySelector(".fx-amt").value);
+          const isLoan = tr.dataset.isLoan === "1";
+          const prinInput = parseMoney(tr.querySelector(".fx-amt").value);
+          const intInput = isLoan ? parseMoney(tr.querySelector(".fx-interest")?.value || 0) : 0;
+          const amt = isLoan ? (prinInput + intInput) : prinInput;
           if (amt <= 0) continue;
 
           const cardObj = dbState.cards.find((c) => c.id === accId);
@@ -6119,11 +6162,9 @@
             else if (rule.type === "loan" && !(rule.name || "").includes("이자")) txType = "대출상환";
 
             const cats = txType === "지출작성" ? resolveRuleCategories(rule) : { major: null, minor: null };
-            const loanInt = txType === "대출상환" ? Number(rule.interest_amount || 0) : null;
+            const loanInt = txType === "대출상환" ? (isLoan ? intInput : Number(rule.interest_amount || 0)) : null;
             const loanPrin = txType === "대출상환"
-              ? (rule.principal_amount != null && amt === Number(rule.principal_amount || 0) + Number(rule.interest_amount || 0)
-                ? Number(rule.principal_amount)
-                : Math.max(0, amt - loanInt))
+              ? (isLoan ? prinInput : Math.max(0, amt - loanInt))
               : null;
             dbState.transactions.push({
               id: txId, date: dt, type: txType, amount: amt,
@@ -6140,6 +6181,10 @@
           occ.status = "paid";
           occ.expected_amount = amt;
           occ.paid_amount = amt;
+          if (isLoan) {
+            occ.override_principal = prinInput;
+            occ.override_interest = intInput;
+          }
           occ.paid_date = dt;
           occ.override_account_id = accId;
           occ.updated_at = new Date().toISOString();
