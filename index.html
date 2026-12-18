@@ -530,7 +530,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v6.4</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v6.5</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -995,7 +995,7 @@
             <li><strong>단일 HTML 파일</strong>: 별도 프로그램 설치나 인터넷 연결 없이 웹 브라우저(Chrome, Edge 등)에서 이 파일만 열면 즉시 사용할 수 있습니다.</li>
             <li><strong>브라우저 내부 저장</strong>: 모든 데이터는 서버가 아닌 <strong>현재 사용 중인 PC와 해당 웹 브라우저 내부(IndexedDB)</strong>에 자동 저장되므로, <strong>항상 같은 위치의 파일을 같은 브라우저로 열어야</strong> 기존 입력 내역이 유지됩니다. (예: Chrome에서 쓰다가 Edge로 열거나 파일 위치를 옮기면 새 가계부로 보일 수 있습니다.)</li>
             <li><strong>백업 필수 안내</strong>: 다른 PC나 다른 브라우저로 옮기기 전, 또는 <strong style="color:#d93025;">브라우저 캐시·기록을 삭제하기 전에는 반드시</strong> <strong>[백업 · 복원] → JSON 백업 다운로드</strong>로 백업 파일을 저장해 두세요.</li>
-            <li><strong>기본 템플릿 자동 생성</strong>: 첫 실행 시 기본 계좌(<code>현금 지갑</code>)와 기본 수입·지출 항목이 자동으로 생성되어 바로 입력을 시작할 수 있습니다.</li>
+            <li><strong>기본 예시 데이터 자동 세팅</strong>: 처음 설치·실행 시 바로 이해하고 체험해 보실 수 있도록 <strong>예시 통장·카드·수입/지출 항목·고정수입·고정지출</strong>이 기본 세팅되어 있습니다. 처음 사용하실 때는 <strong>[가계부설정]</strong>에서 <strong>본인의 실제 계좌·카드·금액·날짜에 맞게 수정하거나 불필요한 예시 항목을 삭제한 뒤 사용</strong>하세요.</li>
           </ul>
         </div>
 
@@ -6115,33 +6115,80 @@
     }
 
     function seedStarterTemplate() {
-      if (dbState.accounts.length === 0) {
-        dbState.accounts.push({
-          id: "acc_cash_wallet", name: "현금 지갑", type: "cash",
-          source_type: "지갑(현금)", opening_date: getLocalTodayIso(),
-          opening_balance: 0, active: true, display_order: 1,
-        });
+      const todayIso = getLocalTodayIso();
+      const monthStart = `${todayIso.slice(0, 7)}-01`;
+      const isFreshEmpty = dbState.accounts.length === 0 && dbState.cards.length === 0 && dbState.recurring_rules.length === 0;
+      if (isFreshEmpty) {
+        dbState.accounts.push(
+          { id: "acc_cash_wallet", name: "현금 지갑", type: "cash", source_type: "지갑(현금)", opening_date: monthStart, opening_balance: 0, active: true, display_order: 1 },
+          { id: "acc_mxrclh86_uf82p4", name: "농협은행통장", type: "bank", source_type: "입출금통장", opening_date: monthStart, opening_balance: 100000, active: true, display_order: 2 },
+          { id: "acc_mxs36swh_ixtk0j", name: "하나은행통장", type: "bank", source_type: "입출금통장", opening_date: monthStart, opening_balance: 100000, active: true, display_order: 3 },
+          { id: "acc_mxs37ljx_jchz3y", name: "신한은행통장", type: "bank", source_type: "입출금통장", opening_date: monthStart, opening_balance: 100000000, active: true, display_order: 4 },
+          { id: "acc_mxrcmyo7_v680s3", name: "농협은행적금", type: "savings", source_type: "적금저축", opening_date: monthStart, opening_balance: 500000, active: true, display_order: 5 },
+          { id: "acc_mxrcsmy1_cx645q", name: "아파트디딤돌대출", type: "loan", source_type: "대출", opening_date: monthStart, opening_balance: -100000000, active: true, display_order: 6 },
+          { id: "acc_mxrcryxx_ztx9ow", name: "OO생명보장보험", type: "insurance", source_type: "보험", opening_date: monthStart, opening_balance: 0, active: true, display_order: 7 },
+          { id: "acc_mxrm64zs_6wgmos", name: "OO상조보험", type: "insurance", source_type: "보험", opening_date: monthStart, opening_balance: 0, active: true, display_order: 8 }
+        );
+        dbState.cards.push(
+          { id: "card_mxs3mgj0_3erzx4", name: "하나카드", source_type: "일반카드", active: true, settlement_account_id: "acc_mxs36swh_ixtk0j", settlement_account_raw: "하나은행 통장", payment_day: 1, starts_on: monthStart, cycle_gen: [-2, 19, -1, 18], cycle_cash: [-2, 2, -1, 1], display_order: 1 },
+          { id: "card_mxs3hsky_diljmq", name: "신한카드", source_type: "일반카드", active: true, settlement_account_id: "acc_mxs37ljx_jchz3y", settlement_account_raw: "신한은행 통장", payment_day: 14, starts_on: monthStart, cycle_gen: [-1, 1, -1, 31], cycle_cash: [-2, 15, -1, 14], display_order: 2 },
+          { id: "card_mxs3px29_plmt0f", name: "NH농협카드", source_type: "일반카드", active: true, settlement_account_id: "acc_mxrclh86_uf82p4", settlement_account_raw: "농협은행 통장", payment_day: 27, starts_on: monthStart, cycle_gen: [-1, 14, 0, 13], cycle_cash: [-2, 29, -1, 28], display_order: 3 },
+          { id: "card_mxs3tafl_8szyjf", name: "신한은행체크카드", source_type: "체크카드", active: true, settlement_account_id: "acc_mxs37ljx_jchz3y", settlement_account_raw: "신한은행통장", payment_day: null, starts_on: monthStart, cycle_gen: null, cycle_cash: null, display_order: 4 }
+        );
+        dbState.recurring_rules.push(
+          { id: "rule_savings_mxrcmyo7_wetxkc", type: "savings", name: "농협은행적금", day_of_month: 18, default_amount: 300000, from_account_id: "acc_mxrclh86_uf82p4", to_account_id: "acc_mxrcmyo7_v680s3", payment_method: "bank", starts_on: monthStart, ends_on: null, active: true, holiday_policy: "keep" },
+          { id: "rule_insurance_mxrcryxx_7tz3av", type: "insurance", name: "OO생명보장보험", day_of_month: 28, default_amount: 100000, from_account_id: "acc_mxrclh86_uf82p4", to_account_id: "acc_mxrcryxx_ztx9ow", payment_method: "bank", starts_on: monthStart, ends_on: null, active: true, holiday_policy: "keep" },
+          { id: "rule_loan_mxrcsmy1_x776e8", type: "loan", name: "아파트디딤돌대출", day_of_month: 31, default_amount: 800000, from_account_id: "acc_mxrclh86_uf82p4", to_account_id: "acc_mxrcsmy1_cx645q", payment_method: "bank", starts_on: monthStart, ends_on: null, active: true, holiday_policy: "keep" },
+          { id: "rule_mxrd8mpp_0nwv2w", name: "아파트 대출금 이자", type: "bank", day_of_month: 29, default_amount: null, from_account_id: "acc_mxrclh86_uf82p4", major_category: "대출이자", minor_category: "디딤돌대출", payment_method: "bank", starts_on: monthStart, active: true, holiday_policy: "keep" },
+          { id: "rule_mxrdagkx_fg3prv", name: "넷플릭스 구독료", type: "bank", day_of_month: 29, default_amount: 8000, from_account_id: "acc_mxrclh86_uf82p4", major_category: "구독료", minor_category: "OTT 구독료", payment_method: "bank", starts_on: monthStart, active: true, holiday_policy: "keep" },
+          { id: "rule_insurance_mxrm64zs_a2h8vx", type: "insurance", name: "OO상조보험", day_of_month: 15, default_amount: 20000, from_account_id: "card_mxs3hsky_diljmq", to_account_id: "acc_mxrm64zs_6wgmos", payment_method: "card", starts_on: monthStart, ends_on: null, active: true, holiday_policy: "keep" },
+          { id: "rule_card_mxs3hsky_r3zmna", type: "card_payment", name: "신한카드 결제", day_of_month: 14, default_amount: null, from_account_id: "acc_mxs37ljx_jchz3y", starts_on: monthStart, payment_method: "bank", active: true, holiday_policy: "next_business_day", card_id: "card_mxs3hsky_diljmq" },
+          { id: "rule_card_mxs3mgj0_ix4dwm", type: "card_payment", name: "하나카드 결제", day_of_month: 1, default_amount: null, from_account_id: "acc_mxs36swh_ixtk0j", starts_on: monthStart, payment_method: "bank", active: true, holiday_policy: "next_business_day", card_id: "card_mxs3mgj0_3erzx4" },
+          { id: "rule_card_mxs3px29_vi5tri", type: "card_payment", name: "NH농협카드 결제", day_of_month: 27, default_amount: null, from_account_id: "acc_mxrclh86_uf82p4", starts_on: monthStart, payment_method: "bank", active: true, holiday_policy: "next_business_day", card_id: "card_mxs3px29_plmt0f" },
+          { id: "rule_inc_mxs6t2on_w5csug", name: "월급", type: "fixed_income", day_of_month: 25, default_amount: 4500000, from_account_id: null, to_account_id: "acc_mxrclh86_uf82p4", major_category: "월급", minor_category: null, payment_method: "income", starts_on: monthStart, active: true, holiday_policy: "keep" }
+        );
       }
       if (dbState.categories.length === 0) {
-        const inc = ["급여", "부수입", "이자/배당", "기타수입"];
-        inc.forEach((n, i) => dbState.categories.push({ id: `cat_inc_${i + 1}`, kind: "income", parent_id: null, name: n, display_order: i + 1, is_placeholder: false }));
-        const exp = [
-          ["식비", ["외식", "식료품"]],
-          ["생활비", ["생필품", "관리비"]],
-          ["교통/차량", ["대중교통", "주유비"]],
-          ["통신비", ["휴대폰", "인터넷"]],
-          ["의료/건강", []],
-          ["문화/여가", []],
-          ["경조사", []],
-        ];
-        let ord = 10;
-        for (const [maj, subs] of exp) {
-          const majId = `cat_exp_${ord}`;
-          dbState.categories.push({ id: majId, kind: "expense", parent_id: null, name: maj, display_order: ord++, is_placeholder: false });
-          for (const sub of subs) {
-            dbState.categories.push({ id: `cat_exp_${ord}`, kind: "expense", parent_id: majId, name: sub, display_order: ord++, is_placeholder: false });
-          }
-        }
+        dbState.categories.push(
+          { id: "cat_inc_1", kind: "income", parent_id: null, name: "월급", display_order: 1, is_placeholder: false },
+          { id: "cat_inc_2", kind: "income", parent_id: null, name: "부수입", display_order: 2, is_placeholder: false },
+          { id: "cat_inc_3", kind: "income", parent_id: null, name: "이자/배당", display_order: 3, is_placeholder: false },
+          { id: "cat_inc_4", kind: "income", parent_id: null, name: "기타수입", display_order: 4, is_placeholder: false },
+          { id: "cat_exp_10", kind: "expense", parent_id: null, name: "식비", display_order: 1, is_placeholder: false },
+          { id: "cat_exp_11", kind: "expense", parent_id: "cat_exp_10", name: "외식", display_order: 2, is_placeholder: false },
+          { id: "cat_exp_12", kind: "expense", parent_id: "cat_exp_10", name: "식료품", display_order: 1, is_placeholder: false },
+          { id: "cat_exp_sub_mxrc67w0_tf3nx4", kind: "expense", parent_id: "cat_exp_10", name: "배달음식", display_order: 3, is_placeholder: false },
+          { id: "cat_exp_13", kind: "expense", parent_id: null, name: "생활비", display_order: 2, is_placeholder: false },
+          { id: "cat_exp_14", kind: "expense", parent_id: "cat_exp_13", name: "생필품", display_order: 1, is_placeholder: false },
+          { id: "cat_exp_15", kind: "expense", parent_id: "cat_exp_13", name: "아파트 관리비", display_order: 2, is_placeholder: false },
+          { id: "cat_exp_sub_mxrc9cgk_mwee39", kind: "expense", parent_id: "cat_exp_13", name: "도시가스", display_order: 3, is_placeholder: false },
+          { id: "cat_exp_16", kind: "expense", parent_id: null, name: "교통/차량", display_order: 3, is_placeholder: false },
+          { id: "cat_exp_17", kind: "expense", parent_id: "cat_exp_16", name: "대중교통", display_order: 17, is_placeholder: false },
+          { id: "cat_exp_18", kind: "expense", parent_id: "cat_exp_16", name: "차량 유지비", display_order: 18, is_placeholder: false },
+          { id: "cat_exp_19", kind: "expense", parent_id: null, name: "통신비", display_order: 4, is_placeholder: false },
+          { id: "cat_exp_20", kind: "expense", parent_id: "cat_exp_19", name: "휴대폰", display_order: 20, is_placeholder: false },
+          { id: "cat_exp_21", kind: "expense", parent_id: "cat_exp_19", name: "인터넷", display_order: 21, is_placeholder: false },
+          { id: "cat_exp_22", kind: "expense", parent_id: null, name: "의료/건강", display_order: 5, is_placeholder: false },
+          { id: "cat_exp_sub_mxrccxi9_u65v11", kind: "expense", parent_id: "cat_exp_22", name: "진료비", display_order: 26, is_placeholder: false },
+          { id: "cat_exp_sub_mxrcd68x_xcfsrh", kind: "expense", parent_id: "cat_exp_22", name: "약국 처방전", display_order: 27, is_placeholder: false },
+          { id: "cat_exp_23", kind: "expense", parent_id: null, name: "문화/여가", display_order: 6, is_placeholder: false },
+          { id: "cat_exp_sub_mxrch6w3_r4e2ms", kind: "expense", parent_id: "cat_exp_23", name: "여행", display_order: 32, is_placeholder: false },
+          { id: "cat_exp_sub_mxrchr3b_buo54a", kind: "expense", parent_id: "cat_exp_23", name: "취미생활", display_order: 33, is_placeholder: false },
+          { id: "cat_exp_mxrc4xmg_kbzlhm", kind: "expense", parent_id: null, name: "구독료", display_order: 7, is_placeholder: false },
+          { id: "cat_exp_sub_mxrcganv_6447my", kind: "expense", parent_id: "cat_exp_mxrc4xmg_kbzlhm", name: "OTT 구독료", display_order: 30, is_placeholder: false },
+          { id: "cat_exp_sub_mxrcgpop_ci7lln", kind: "expense", parent_id: "cat_exp_mxrc4xmg_kbzlhm", name: "가전제품 구독료", display_order: 31, is_placeholder: false },
+          { id: "cat_exp_24", kind: "expense", parent_id: null, name: "경조사", display_order: 8, is_placeholder: false },
+          { id: "cat_exp_sub_mxrcf3np_cv4bm3", kind: "expense", parent_id: "cat_exp_24", name: "축의금", display_order: 28, is_placeholder: false },
+          { id: "cat_exp_sub_mxrcf82v_ottczl", kind: "expense", parent_id: "cat_exp_24", name: "조의금", display_order: 29, is_placeholder: false },
+          { id: "cat_exp_mxrd4axv_ttrl93", kind: "expense", parent_id: null, name: "대출이자", display_order: 9, is_placeholder: false },
+          { id: "cat_exp_sub_mxrd5e17_cn02ca", kind: "expense", parent_id: "cat_exp_mxrd4axv_ttrl93", name: "디딤돌대출이자", display_order: 35, is_placeholder: false },
+          { id: "cat_exp_mxrgjkv8_ybf7mg", kind: "expense", parent_id: null, name: "보험료", display_order: 10, is_placeholder: false },
+          { id: "cat_exp_sub_mxrgkozd_nbjkbe", kind: "expense", parent_id: "cat_exp_mxrgjkv8_ybf7mg", name: "실손보험", display_order: 37, is_placeholder: false },
+          { id: "cat_exp_sub_mxrgkv7u_ib4kdh", kind: "expense", parent_id: "cat_exp_mxrgjkv8_ybf7mg", name: "실손 상해보험", display_order: 38, is_placeholder: false },
+          { id: "cat_exp_mxs98noh_e3se39", kind: "expense", parent_id: null, name: "가구/가전제품", display_order: 11, is_placeholder: false },
+          { id: "cat_exp_sub_mxs998ll_tdjp75", kind: "expense", parent_id: "cat_exp_mxs98noh_e3se39", name: "가구 구입", display_order: 40, is_placeholder: false },
+          { id: "cat_exp_sub_mxs99fjz_4p8o4c", kind: "expense", parent_id: "cat_exp_mxs98noh_e3se39", name: "가전제품 구입", display_order: 41, is_placeholder: false }
+        );
       }
     }
 
