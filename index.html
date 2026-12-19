@@ -530,7 +530,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v7.4</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v7.7</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -1950,6 +1950,7 @@
       });
       if (viewName === "settings") {
         ui.settingsTab = "cash";
+        ui.settingsActiveFilter = true;
         document.getElementById("settings-subtabs")?.querySelectorAll(".subtab").forEach((x) => {
           x.classList.toggle("active", x.dataset.stab === "cash");
         });
@@ -1962,6 +1963,16 @@
         ui.incomeCatTab = "list";
       } else if (viewName === "expense-cats") {
         ui.expenseCatTab = "major";
+        ui.expenseMinorTab = "list";
+        ui.selectedMajorCatId = null;
+      } else if (viewName === "main") {
+        ui.settingsTab = "cash";
+        ui.settingsActiveFilter = true;
+        ui.rulesTab = "bank";
+        ui.incomeCatTab = "list";
+        ui.expenseCatTab = "major";
+        ui.expenseMinorTab = "list";
+        ui.selectedMajorCatId = null;
       }
       renderCurrentView();
     }
@@ -3153,7 +3164,8 @@
                   <td style="text-align:center;"><button type="button" class="btn-secondary st-del-acc" data-id="${a.id}">삭제</button></td>
                 </tr>`).join("") || '<tr><td colspan="7" style="text-align:center;" class="muted">항목 없음</td></tr>'}
             </tbody>
-          </table>`;
+          </table>
+          ${t === "insurance" ? `<div style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">적립형 보험을 추가·설정하는 곳입니다. (지출원·입금일 설정은 [고정지출설정 → 보험 고정납입]에서 통장 또는 카드로 선택 가능합니다.)<br/>적립이 되지 않는 보장성 보험은 상단의 [지출작성] 또는 [카드사용]에 등록해 주세요.</div>` : ""}`;
 
         document.getElementById("st-filter-active").addEventListener("click", () => {
           ui.settingsActiveFilter = true; renderSettings();
@@ -4158,7 +4170,7 @@
         t === "insurance" ? (r.type === "insurance" || r.type === "card_sav_ins") : r.type === t
       );
       const activeAccs = dbState.accounts.filter((a) => a.active !== false);
-      const activeCards = (t === "insurance" || t === "savings") ? dbState.cards.filter((c) => c.active !== false) : [];
+      const activeCards = t === "insurance" ? dbState.cards.filter((c) => c.active !== false) : [];
 
       const rowsHtml = items.map((r, idx) => {
         const accOpts = '<option value="">선 택</option>'
@@ -4193,10 +4205,6 @@
           </tr>`;
       }).join("");
 
-      const insNote = t === "insurance"
-        ? `<div style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">적립형 보험을 추가·설정하는 곳입니다. (지출원에서 통장뿐만 아니라 카드도 선택 가능합니다.)<br/>적립이 되지 않는 보장성 보험은 상단의 [지출작성] 또는 [카드사용]에 등록해 주세요.</div>`
-        : "";
-
       const intTh = t === "loan" ? '<th class="num">대출이자</th>' : "";
       const colSpanCnt = t === "loan" ? 9 : 8;
       const loanNote = t === "loan"
@@ -4221,7 +4229,7 @@
           </div>
           <button type="button" id="rb-save-selected" class="btn-lime">선택된 목록 수정</button>
         </div>
-        ${insNote}${loanNote}`;
+        ${loanNote}`;
 
       document.getElementById("rb-sel-all").addEventListener("click", () => {
         wrap.querySelectorAll(".rb-chk").forEach((c) => c.checked = true);
@@ -6224,8 +6232,8 @@
           { id: "acc_mxs37ljx_jchz3y", name: "신한은행통장", type: "bank", source_type: "입출금통장", opening_date: monthStart, opening_balance: 100000000, active: true, display_order: 4 },
           { id: "acc_mxrcmyo7_v680s3", name: "농협은행적금", type: "savings", source_type: "적금저축", opening_date: monthStart, opening_balance: 500000, active: true, display_order: 5 },
           { id: "acc_mxrcsmy1_cx645q", name: "아파트디딤돌대출", type: "loan", source_type: "대출", opening_date: monthStart, opening_balance: -100000000, active: true, display_order: 6 },
-          { id: "acc_mxrcryxx_ztx9ow", name: "OO생명보장보험", type: "insurance", source_type: "보험", opening_date: monthStart, opening_balance: 0, active: true, display_order: 7 },
-          { id: "acc_mxrm64zs_6wgmos", name: "OO상조보험", type: "insurance", source_type: "보험", opening_date: monthStart, opening_balance: 0, active: true, display_order: 8 }
+          { id: "acc_mxrcryxx_ztx9ow", name: "적립형 OO생명보장보험", type: "insurance", source_type: "보험", opening_date: monthStart, opening_balance: 0, active: true, display_order: 7 },
+          { id: "acc_mxrm64zs_6wgmos", name: "적립형 OO상조보험", type: "insurance", source_type: "보험", opening_date: monthStart, opening_balance: 0, active: true, display_order: 8 }
         );
         dbState.cards.push(
           { id: "card_mxs3mgj0_3erzx4", name: "하나카드", source_type: "일반카드", active: true, settlement_account_id: "acc_mxs36swh_ixtk0j", settlement_account_raw: "하나은행 통장", payment_day: 1, starts_on: monthStart, cycle_gen: [-2, 19, -1, 18], cycle_cash: [-2, 2, -1, 1], display_order: 1 },
@@ -6235,11 +6243,11 @@
         );
         dbState.recurring_rules.push(
           { id: "rule_savings_mxrcmyo7_wetxkc", type: "savings", name: "농협은행적금", day_of_month: 18, default_amount: 300000, from_account_id: "acc_mxrclh86_uf82p4", to_account_id: "acc_mxrcmyo7_v680s3", payment_method: "bank", starts_on: monthStart, ends_on: null, active: true, holiday_policy: "keep" },
-          { id: "rule_insurance_mxrcryxx_7tz3av", type: "insurance", name: "OO생명보장보험", day_of_month: 28, default_amount: 100000, from_account_id: "acc_mxrclh86_uf82p4", to_account_id: "acc_mxrcryxx_ztx9ow", payment_method: "bank", starts_on: monthStart, ends_on: null, active: true, holiday_policy: "keep" },
+          { id: "rule_insurance_mxrcryxx_7tz3av", type: "insurance", name: "적립형 OO생명보장보험", day_of_month: 28, default_amount: 100000, from_account_id: "acc_mxrclh86_uf82p4", to_account_id: "acc_mxrcryxx_ztx9ow", payment_method: "bank", starts_on: monthStart, ends_on: null, active: true, holiday_policy: "keep" },
           { id: "rule_loan_mxrcsmy1_x776e8", type: "loan", name: "아파트디딤돌대출", day_of_month: 31, default_amount: 800000, from_account_id: "acc_mxrclh86_uf82p4", to_account_id: "acc_mxrcsmy1_cx645q", payment_method: "bank", starts_on: monthStart, ends_on: null, active: true, holiday_policy: "keep" },
           { id: "rule_mxrd8mpp_0nwv2w", name: "아파트 대출금 이자", type: "bank", day_of_month: 29, default_amount: null, from_account_id: "acc_mxrclh86_uf82p4", major_category: "대출이자", minor_category: "디딤돌대출", payment_method: "bank", starts_on: monthStart, active: true, holiday_policy: "keep" },
           { id: "rule_mxrdagkx_fg3prv", name: "넷플릭스 구독료", type: "bank", day_of_month: 29, default_amount: 8000, from_account_id: "acc_mxrclh86_uf82p4", major_category: "구독료", minor_category: "OTT 구독료", payment_method: "bank", starts_on: monthStart, active: true, holiday_policy: "keep" },
-          { id: "rule_insurance_mxrm64zs_a2h8vx", type: "insurance", name: "OO상조보험", day_of_month: 15, default_amount: 20000, from_account_id: "card_mxs3hsky_diljmq", to_account_id: "acc_mxrm64zs_6wgmos", payment_method: "card", starts_on: monthStart, ends_on: null, active: true, holiday_policy: "keep" },
+          { id: "rule_insurance_mxrm64zs_a2h8vx", type: "insurance", name: "적립형 OO상조보험", day_of_month: 15, default_amount: 20000, from_account_id: "card_mxs3hsky_diljmq", to_account_id: "acc_mxrm64zs_6wgmos", payment_method: "card", starts_on: monthStart, ends_on: null, active: true, holiday_policy: "keep" },
           { id: "rule_card_mxs3hsky_r3zmna", type: "card_payment", name: "신한카드 결제", day_of_month: 14, default_amount: null, from_account_id: "acc_mxs37ljx_jchz3y", starts_on: monthStart, payment_method: "bank", active: true, holiday_policy: "next_business_day", card_id: "card_mxs3hsky_diljmq" },
           { id: "rule_card_mxs3mgj0_ix4dwm", type: "card_payment", name: "하나카드 결제", day_of_month: 1, default_amount: null, from_account_id: "acc_mxs36swh_ixtk0j", starts_on: monthStart, payment_method: "bank", active: true, holiday_policy: "next_business_day", card_id: "card_mxs3mgj0_3erzx4" },
           { id: "rule_card_mxs3px29_vi5tri", type: "card_payment", name: "NH농협카드 결제", day_of_month: 27, default_amount: null, from_account_id: "acc_mxrclh86_uf82p4", starts_on: monthStart, payment_method: "bank", active: true, holiday_policy: "next_business_day", card_id: "card_mxs3px29_plmt0f" },
