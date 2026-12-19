@@ -1,15 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
     <clipPath id="rr">
-      <rect width="512" height="512" rx="102" ry="102"/>
+      <rect width="512" height="512" rx="108" ry="108"/>
     </clipPath>
   </defs>
   <g clip-path="url(#rr)">
     <rect width="512" height="512" fill="#ffffff"/>
-    <rect width="512" height="184" fill="#1f70b8"/>
-    <text x="256" y="136" text-anchor="middle" font-family="sans-serif" font-size="60" font-weight="800" fill="#ffffff">전문가계부</text>
-    <text x="256" y="368" text-anchor="middle" font-family="sans-serif" font-size="185" font-weight="800" fill="#1f70b8">₩</text>
-    <rect x="102" y="398" width="308" height="34" rx="17" fill="#84cc16"/>
+    <rect width="512" height="176" fill="url(#bgGrad)"/>
+    <text x="256" y="118" text-anchor="middle" font-family="'Pretendard', 'Malgun Gothic', sans-serif" font-size="50" font-weight="800" fill="#ffffff">쉽고 편한 가계부</text>
+    <text x="256" y="362" text-anchor="middle" font-family="'Pretendard', sans-serif" font-size="184" font-weight="800" fill="#1e293b">₩</text>
+    <rect x="108" y="402" width="296" height="30" rx="15" fill="#475569"/>
   </g>
-  <rect x="2" y="2" width="508" height="508" rx="100" ry="100" fill="none" stroke="rgba(15,23,42,0.15)" stroke-width="4"/>
+  <rect x="2" y="2" width="508" height="508" rx="106" ry="106" fill="none" stroke="rgba(30,41,59,0.18)" stroke-width="4"/>
 </svg>

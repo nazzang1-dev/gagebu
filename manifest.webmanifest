@@ -1,12 +1,12 @@
 {
-  "name": "전문가계부",
-  "short_name": "전문가계부",
-  "description": "무서버 로컬 저장 전문가계부 (단일 HTML · IndexedDB)",
+  "name": "쉽고 편한 내맘대로 전문가계부",
+  "short_name": "쉽고 편한 가계부",
+  "description": "무서버 로컬 저장 쉽고 편한 내맘대로 전문가계부 (단일 HTML · IndexedDB)",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f3f5f8",
-  "theme_color": "#1f70b8",
+  "background_color": "#f5f6f8",
+  "theme_color": "#1e293b",
   "lang": "ko",
   "icons": [
     {
