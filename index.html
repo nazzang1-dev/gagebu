@@ -554,7 +554,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v8.8</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v8.9</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -3273,7 +3273,9 @@
                 </tr>`).join("") || '<tr><td colspan="7" style="text-align:center;" class="muted">항목 없음</td></tr>'}
             </tbody>
           </table>
-          ${t === "insurance" ? `<div style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">적립형 보험을 추가·설정하는 곳입니다. (지출원·입금일 설정은 [고정지출설정 → 보험 고정납입]에서 통장 또는 카드로 선택 가능합니다.)<br/>적립이 되지 않는 보장성 보험은 상단의 [지출작성] 또는 [카드사용]에 등록해 주세요.</div>` : ""}`;
+          ${t === "savings" ? `<div style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">적금 계좌를 추가·설정하는 곳입니다. 여기서 등록·수정·삭제하면 [고정지출설정 → 적금 고정납입]에 자동 연동됩니다.<br/>매달 납입할 지출원, 입금일(날짜), 월납입액은 <strong>[가계부설정 → 고정지출설정 → 적금 고정납입]</strong>에서 설정해 주세요.</div>` : ""}
+          ${t === "insurance" ? `<div style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">적립형 보험을 추가·설정하는 곳입니다. 여기서 등록·수정·삭제하면 [고정지출설정 → 보험 고정납입]에 자동 연동됩니다.<br/>매달 납입할 지출원(통장/카드), 입금일(날짜), 월납입액은 <strong>[가계부설정 → 고정지출설정 → 보험 고정납입]</strong>에서 설정해 주세요.<br/>적립이 되지 않는 보장성 보험은 상단의 [지출작성] 또는 [카드사용]에 등록해 주세요.</div>` : ""}
+          ${t === "loan" ? `<div style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">대출 계좌를 추가·설정하는 곳입니다. 여기서 등록·수정·삭제하면 [고정지출설정 → 대출 고정상환] 및 [지출항목설정 → 대출이자 소항목]에 자동 연동됩니다.<br/>매달 상환할 지출원, 상환일(날짜), 월상환액·대출이자는 <strong>[가계부설정 → 고정지출설정 → 대출 고정상환]</strong>에서 설정해 주세요.</div>` : ""}`;
 
         document.getElementById("st-filter-active").addEventListener("click", () => {
           ui.settingsActiveFilter = true; renderSettings();
