@@ -554,7 +554,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v8.1</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v8.2</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -4924,7 +4924,10 @@
         .map((c) => c.name);
       if (!maj.includes("일반지출")) maj.push("일반지출");
       if (smode !== "cardpay") {
-        for (const k of ["적금납입", "보험납입", "대출상환"]) {
+        const filtered = maj.filter((k) => k !== "대출이자");
+        maj.length = 0;
+        maj.push(...filtered);
+        for (const k of ["적금납입", "보험납입", "대출상환", "대출이자"]) {
           if (!maj.includes(k)) maj.push(k);
         }
       }
@@ -5009,8 +5012,13 @@
       const isSu = ui.statClass3Smode === "su";
       const groups = {};
       for (const x of items) (groups[x.major] ||= []).push(x);
+      const majOrder = getOrderedStatCategoryNames(ui.statClass3Smode);
+      const orderIdx = (m) => {
+        const i = majOrder.indexOf(m);
+        return i >= 0 ? i : 9999;
+      };
       let grand = 0;
-      const rowsHtml = Object.entries(groups).map(([maj, list]) => {
+      const rowsHtml = Object.entries(groups).sort((a, b) => orderIdx(a[0]) - orderIdx(b[0])).map(([maj, list]) => {
         const sub = list.reduce((s, x) => s + x.amount, 0);
         grand += sub;
         const head = `<tr style="background:#eff6ff; font-weight:700;"><td colspan="${isSu ? 4 : 5}">${maj}</td></tr>`;
@@ -5049,8 +5057,13 @@
         const g = (groups[x.major] ||= {});
         g[x.minor] = (g[x.minor] || 0) + x.amount;
       }
+      const majOrder = getOrderedStatCategoryNames(ui.statSclassSmode);
+      const orderIdx = (m) => {
+        const i = majOrder.indexOf(m);
+        return i >= 0 ? i : 9999;
+      };
       let grand = 0;
-      const rowsHtml = Object.entries(groups).map(([maj, minMap]) => {
+      const rowsHtml = Object.entries(groups).sort((a, b) => orderIdx(a[0]) - orderIdx(b[0])).map(([maj, minMap]) => {
         const entries = Object.entries(minMap);
         const sub = entries.reduce((s, e) => s + e[1], 0);
         grand += sub;
