@@ -5,83 +5,111 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="전문가계부" />
-  <meta name="theme-color" content="#1f70b8" />
+  <meta name="apple-mobile-web-app-title" content="쉽고 편한 내맘대로 전문가계부" />
+  <meta name="theme-color" content="#1e293b" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <title>전문가계부</title>
+  <title>쉽고 편한 내맘대로 전문가계부</title>
   <style>
     :root {
-      --bg: #f3f5f8;
+      --bg: #e6ebf1;
       --surface: #ffffff;
-      --border: #cfd8e3;
-      --header-blue: #1f70b8;
-      --text: #1c2430;
+      --surface-soft: #edf1f6;
+      --surface-header: #dbe3ec;
+      --border: #cbd5e1;
+      --header-blue: #1e293b;
+      --accent: #334155;
+      --accent-soft: #e2e8f0;
+      --accent-border: #94a3b8;
+      --text: #1e293b;
       --muted: #64748b;
-      --blue: #2563eb;
-      --green: #16a34a;
-      --red: #dc2626;
-      --yellow: #d97706;
-      --lime-btn: #84cc16;
+      --blue: #2b6cb0;
+      --green: #15803d;
+      --red: #be123c;
+      --yellow: #b45309;
+      --lime-btn: #334155;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
       background: var(--bg);
       color: var(--text);
       font-size: 13px;
-      line-height: 1.25;
+      line-height: 1.35;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
     }
     .blue-banner {
-      background: var(--header-blue);
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
       color: #fff;
-      padding: 10px 18px;
+      padding: 12px 20px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
     }
-    .blue-banner h1 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+    .blue-banner h1 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .blue-banner .btn-secondary {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(4px);
+    }
+    .blue-banner .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
     .badge-offline {
-      font-size: 11px; padding: 2px 8px; border-radius: 10px;
-      background: rgba(255,255,255,0.2); color: #fff;
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      background: rgba(255,255,255,0.18); color: #fff;
+      border: 1px solid rgba(255,255,255,0.22);
     }
     .quick-bar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 8px 18px;
+      padding: 8px 14px;
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
       align-items: center;
       justify-content: space-between;
+      box-shadow: var(--shadow-sm);
     }
-    .quick-links { display: flex; flex-wrap: wrap; gap: 4px; }
+    .quick-links { display: flex; flex-wrap: wrap; gap: 6px; }
     .quick-btn {
-      background: transparent;
-      border: 1px solid transparent;
-      padding: 4px 8px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
       cursor: pointer;
-      font-size: 13px;
+      font-size: 12.5px;
+      font-weight: 600;
       color: var(--text);
-      border-radius: 4px;
+      border-radius: 8px;
+      transition: all 0.15s ease;
     }
-    .quick-btn:hover, .quick-btn.active {
+    .quick-btn:hover {
+      background: #475569;
+      border-color: #475569;
+      color: #ffffff;
+    }
+    .quick-btn.active {
       font-weight: 700;
-      color: var(--header-blue);
-      background: #eff6ff;
-      border-color: #bfdbfe;
+      color: #ffffff;
+      background: var(--header-blue);
+      border-color: var(--header-blue);
     }
     .app-shell {
       max-width: 1440px;
-      margin: 12px auto;
-      padding: 0 12px;
+      margin: 14px auto;
+      padding: 0 14px;
       display: grid;
-      grid-template-columns: 1fr 200px;
-      gap: 12px;
+      grid-template-columns: 1fr 210px;
+      gap: 14px;
       align-items: start;
     }
     @media (max-width: 980px) {
@@ -90,16 +118,27 @@
     .sidebar {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 10px;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: var(--shadow-sm);
     }
-    .side-group { margin-bottom: 12px; }
+    .side-group {
+      margin-bottom: 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+    }
+    .side-group:last-child { margin-bottom: 0; }
     .side-group h3 {
       margin: 0 0 6px;
-      font-size: 13px;
-      color: var(--header-blue);
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 4px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #ffffff;
+      background: #334155;
+      border-radius: 7px;
+      padding: 6px 10px;
+      letter-spacing: -0.01em;
     }
     .side-btn {
       display: block;
@@ -107,16 +146,24 @@
       text-align: left;
       background: transparent;
       border: 0;
-      padding: 3px 6px;
-      line-height: 1.25;
+      border-left: 3px solid transparent;
+      padding: 5px 10px;
+      line-height: 1.3;
       cursor: pointer;
       font-size: 12px;
       color: var(--text);
-      border-radius: 4px;
+      border-radius: 6px;
+      transition: all 0.12s ease;
     }
-    .side-btn:hover, .side-btn.active {
-      background: #eff6ff;
-      color: var(--header-blue);
+    .side-btn:hover {
+      background: #cbd5e1;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    .side-btn.active {
+      background: #dbe3ec;
+      border-left-color: #1e293b;
+      color: #0f172a;
       font-weight: 700;
     }
     .view-panel { display: none; }
@@ -124,60 +171,71 @@
     .card-box {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 10px;
-      margin-bottom: 8px;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-sm);
     }
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 10px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
     .kpi-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 10px 12px;
+      border-top: 3px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
-    .kpi-label { font-size: 12px; color: var(--muted); }
-    .kpi-value { font-size: 19px; font-weight: 700; margin-top: 4px; }
+    .kpi-card:hover { box-shadow: var(--shadow-md); }
+    .kpi-card.kpi-green { border-top-color: var(--green); }
+    .kpi-card.kpi-blue { border-top-color: var(--accent); }
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .kpi-value { font-size: 20px; font-weight: 800; margin-top: 5px; letter-spacing: -0.02em; }
     .kpi-green .kpi-value { color: var(--green); }
-    .kpi-blue .kpi-value { color: var(--blue); }
+    .kpi-blue .kpi-value { color: var(--header-blue); }
     .alert-box {
-      background: #fef3c7; border: 1px solid #f59e0b; color: #92400e;
-      padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; font-size: 12px;
+      background: #fffbeb; border: 1px solid #fcd34d; color: #92400e;
+      padding: 9px 12px; border-radius: 10px; margin-bottom: 10px; font-size: 12px;
     }
     .hidden { display: none !important; }
     .weekdays, .calendar-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: 2px;
+      gap: 4px;
     }
     .weekdays div {
-      background: #f1f5f9;
+      background: var(--surface-header);
       border: 1px solid var(--border);
+      border-radius: 8px;
       text-align: center;
       font-weight: 700;
-      padding: 5px 0;
+      padding: 6px 0;
+      font-size: 12px;
     }
     .sun { color: var(--red); }
     .sat { color: var(--blue); }
     .cal-cell {
-      min-height: 76px;
+      min-height: 80px;
       border: 1px solid var(--border);
-      padding: 3px;
+      border-radius: 8px;
+      padding: 4px;
       background: #fff;
       display: flex;
       flex-direction: column;
-      gap: 1px;
+      gap: 2px;
+      transition: background 0.12s ease, border-color 0.12s ease;
     }
-    .cal-cell.empty { background: #f8fafc; }
+    .cal-cell.empty { background: #f8fafc; border-color: #f1f5f9; }
     .cal-cell.clickable { cursor: pointer; }
-    .cal-cell.clickable:hover { background: #f0f9ff; }
-    .cal-cell.selected-day { background: #fef9c3; border: 2px solid #eab308; }
-    .cal-cell.today-cell { background: #fef08a; }
-    .cal-cell-head.today-head { background: #fef08a; border-radius: 3px; padding: 1px 3px; }
+    .cal-cell.clickable:hover { background: #f8fafc; border-color: #94a3b8; }
+    .cal-cell.selected-day { background: #d5dde7; border: 2px solid #1e293b; box-shadow: inset 0 0 0 1px rgba(30, 41, 59, 0.14); }
+    .cal-cell.today-cell { background: #fef3c7; border: 2px solid #d97706; }
+    .cal-cell-head.today-head { background: #fde68a; border-radius: 5px; padding: 1px 4px; }
     .cal-cell-head {
       display: flex;
       justify-content: space-between;
@@ -187,12 +245,12 @@
       margin-bottom: 2px;
     }
     .cal-day-wrap { display: inline-flex; align-items: baseline; gap: 4px; min-width: 0; }
-    .cal-lunar { font-size: 10.5px; font-weight: 500; color: #64748b; white-space: nowrap; }
+    .cal-lunar { font-size: 10.5px; font-weight: 500; color: #94a3b8; white-space: nowrap; }
     .cal-day-btn {
       border: 0; background: transparent; cursor: pointer; font-weight: 700;
-      font-size: 12px; padding: 1px 4px; border-radius: 3px; color: var(--text);
+      font-size: 12px; padding: 1px 5px; border-radius: 5px; color: var(--text);
     }
-    .cal-day-btn:hover { background: #dbeafe; color: var(--header-blue); }
+    .cal-day-btn:hover { background: var(--accent-soft); color: var(--header-blue); }
     .cal-mode-amt {
       font-size: 12px; font-weight: 700; color: var(--red); padding: 2px 4px;
       cursor: pointer; text-align: left; background: transparent; border: 0;
@@ -201,12 +259,12 @@
     .cal-hover-tooltip {
       position: fixed;
       z-index: 9999;
-      background: #fef9c3;
-      color: #1e293b;
-      border: 1px solid #64748b;
-      border-radius: 6px;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
-      padding: 8px 10px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      padding: 9px 12px;
       font-size: 12px;
       line-height: 1.5;
       max-width: 320px;
@@ -215,17 +273,18 @@
     }
     .cal-hover-tooltip-title {
       font-weight: 700;
+      color: #93c5fd;
       padding-bottom: 4px;
       margin-bottom: 4px;
-      border-bottom: 1px dashed #94a3b8;
+      border-bottom: 1px dashed #475569;
     }
     .cal-hover-tooltip-row {
       margin: 2px 0;
     }
     .mode-banner {
       display: flex; justify-content: space-between; align-items: center; gap: 12px;
-      background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;
-      padding: 7px 12px; border-radius: 6px; margin-bottom: 8px; font-size: 12px;
+      background: var(--accent-soft); border: 1px solid var(--accent-border); color: #334155;
+      padding: 8px 14px; border-radius: 10px; margin-bottom: 10px; font-size: 12px;
     }
     .cal-quick { display: flex; gap: 3px; }
     .cal-quick button {
@@ -235,90 +294,124 @@
     .cal-quick .minus { color: var(--red); }
     .occ-chip {
       font-size: 11px;
-      padding: 1px 4px;
-      line-height: 1.15;
-      border-radius: 3px;
+      padding: 2px 5px;
+      line-height: 1.2;
+      border-radius: 5px;
       cursor: pointer;
-      border: 0;
-      border-left: 3px solid var(--blue);
-      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      border-left: 3.5px solid #2563eb;
+      background: #dbeafe;
       text-align: left;
       width: 100%;
       color: var(--text);
     }
-    .occ-chip.status-paid { border-left-color: var(--green); background: #f0fdf4; }
-    .occ-chip.status-overdue { border-left-color: var(--red); background: #fef2f2; }
+    .occ-chip.status-paid { border-color: #86efac; border-left-color: var(--green); background: #dcfce7; }
+    .occ-chip.status-overdue { border-color: #fda4af; border-left-color: var(--red); background: #fff1f2; }
     .occ-chip.status-needs_review, .occ-chip.unconfirmed {
-      border-left-color: var(--yellow); background: #fffbeb;
+      border-color: #fcd34d; border-left-color: var(--yellow); background: #fef3c7;
     }
     .subtabs {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px;
-      margin-bottom: 10px;
+      gap: 6px;
+      margin-bottom: 12px;
       border-bottom: 1px solid var(--border);
-      padding-bottom: 6px;
+      padding-bottom: 8px;
     }
     .subtab {
       border: 1px solid var(--border);
-      background: #f8fafc;
-      padding: 5px 10px;
-      border-radius: 4px;
+      background: var(--surface-soft);
+      padding: 6px 12px;
+      border-radius: 999px;
       cursor: pointer;
       font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      transition: all 0.15s ease;
     }
+    .subtab:hover { background: var(--accent-soft); border-color: var(--accent-border); color: var(--header-blue); }
     .subtab.active {
       background: var(--header-blue);
       color: #fff;
       border-color: var(--header-blue);
       font-weight: 700;
     }
-    .data-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
     .data-table th, .data-table td {
       border: 1px solid var(--border);
-      padding: 3px 6px;
-      line-height: 1.25;
+      padding: 5px 8px;
+      line-height: 1.3;
       text-align: left;
     }
-    .data-table th { background: #f1f5f9; text-align: center; }
+    .data-table th { background: var(--surface-header); text-align: center; font-weight: 700; color: #1e293b; }
+    .data-table tbody tr:hover { background: var(--surface-soft); }
     .data-table td.num, .data-table th.num { text-align: right; }
-    .data-table tr.total-row { background: #f8fafc; font-weight: 700; }
+    .data-table tr.total-row { background: var(--surface-soft); font-weight: 700; }
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 8px;
       align-items: end;
     }
-    .form-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+    .form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #334155; }
     input, select {
-      padding: 3px 6px;
+      padding: 5px 8px;
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: 7px;
       font-size: 12px;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus {
+      outline: 2px solid rgba(51, 65, 85, 0.2);
+      border-color: var(--accent);
     }
     .btn-primary, .btn-secondary, .btn-lime {
-      padding: 3px 9px;
-      border-radius: 4px;
+      padding: 5px 11px;
+      border-radius: 8px;
       cursor: pointer;
       font-size: 12px;
+      font-weight: 600;
       border: 1px solid var(--border);
+      transition: all 0.15s ease;
     }
     .btn-primary { background: var(--header-blue); color: #fff; border-color: var(--header-blue); }
+    .btn-primary:hover { background: #0f172a; border-color: #0f172a; }
     .btn-secondary { background: #fff; color: var(--text); }
-    .btn-lime { background: #fff; color: #166534; border: 2px solid var(--lime-btn); font-weight: 700; }
+    .btn-secondary:hover { background: #475569; border-color: #475569; color: #ffffff; }
+    #btn-reset-all:hover { background: var(--red); border-color: var(--red); color: #ffffff !important; }
+    .btn-lime { background: #f8fafc; color: #1e293b; border: 1.5px solid #475569; font-weight: 700; }
+    .btn-lime:hover { background: #334155; color: #fff; border-color: #334155; }
+    #btn-open-today-entry {
+      background: #1e293b;
+      color: #ffffff;
+      border: 1px solid #1e293b;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(30, 41, 59, 0.22);
+    }
+    #btn-open-today-entry:hover {
+      background: #0f172a;
+      border-color: #0f172a;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.28);
+    }
     .muted { color: var(--muted); font-size: 12px; }
     .warn-text { color: var(--red); font-weight: 700; }
     .modal {
       position: fixed; inset: 0;
-      background: rgba(15, 23, 42, 0.45);
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(2px);
       display: flex; align-items: center; justify-content: center;
       z-index: 60;
     }
     .modal-content {
-      background: #fff; border-radius: 6px; padding: 16px;
+      background: #fff; border-radius: 14px; padding: 18px;
       width: min(460px, 94vw);
       max-height: 90vh;
       overflow-y: auto;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.2);
+      border: 1px solid var(--border);
     }
     .modal-content.wide {
       width: min(780px, 96vw);
@@ -334,43 +427,45 @@
     @media (max-width: 900px) { .bs-layout { grid-template-columns: 1fr; } }
     .bs-title-blue {
       text-align: center; font-weight: 700; color: var(--header-blue);
-      padding: 6px 4px; border: 1px solid var(--border); background: #f8fafc;
+      padding: 7px 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--accent-soft);
     }
     .bs-title-red {
       text-align: center; font-weight: 700; color: var(--red);
-      padding: 6px 4px; border: 1px solid var(--border); background: #fef2f2;
+      padding: 7px 6px; border: 1px solid #fecdd3; border-radius: 8px; background: #fff1f2;
       margin-top: 10px;
     }
     .bs-net-box {
       border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
       margin-top: 10px;
       text-align: center;
     }
     .bs-net-head {
-      background: #f8fafc; font-weight: 700; padding: 6px;
+      background: var(--surface-soft); font-weight: 700; padding: 7px;
       border-bottom: 1px solid var(--border);
     }
     .bs-net-val {
-      font-size: 22px; font-weight: 700; padding: 10px 6px;
+      font-size: 22px; font-weight: 800; padding: 12px 6px;
     }
     .cal-nav-bar {
       display: flex;
       justify-content: center;
       align-items: center;
       gap: 8px;
-      margin: 8px 0 10px;
+      margin: 8px 0 12px;
     }
     .cal-nav-select {
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 700;
       padding: 4px 10px;
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 8px;
       background: #fff;
       cursor: pointer;
     }
     .cal-nav-label {
-      font-size: 19px;
+      font-size: 18px;
       font-weight: 700;
     }
     .calc-grid {
@@ -384,26 +479,90 @@
       font-size: 15px;
       font-weight: 700;
       border: 1px solid var(--border);
-      border-radius: 5px;
+      border-radius: 8px;
       background: #f8fafc;
       cursor: pointer;
     }
     .calc-btn:hover { background: #e2e8f0; }
-    .calc-btn.op { background: #eff6ff; color: var(--header-blue); }
+    .calc-btn.op { background: var(--accent-soft); color: var(--header-blue); }
     .calc-btn.eq { background: var(--header-blue); color: #fff; }
     .calc-screen {
       background: #0f172a;
       color: #f8fafc;
-      border-radius: 6px;
-      padding: 10px 12px;
+      border-radius: 10px;
+      padding: 12px 14px;
+      text-align: right;
+    }
+    .calc-expr { font-size: 12px; color: #94a3b8; min-height: 16px; text-align: right; }
+    .calc-val { font-size: 24px; font-weight: 700; word-break: break-all; text-align: right; width: 100%; direction: ltr; }
+    .calc-floating {
+      position: fixed;
+      top: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1050;
+      width: min(330px, 94vw);
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 14px;
+      border: 1.5px solid #334155;
+      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.28);
+    }
+    .calc-drag-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      cursor: move;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .drag-order-wrap { max-width: 480px; }
+    .drag-order-header {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--surface-header); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; margin-bottom: 8px;
+      font-weight: 700; color: var(--header-blue);
+    }
+    .drag-order-list {
+      display: flex; flex-direction: column; gap: 6px;
+      user-select: none; -webkit-user-select: none;
+    }
+    .drag-order-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 12px; background: #ffffff;
+      border: 1px solid var(--border); border-radius: 8px;
+      cursor: grab; transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .drag-order-item:hover { background: var(--surface-soft); border-color: var(--accent-border); }
+    .drag-order-item.dragging {
+      background: #e2e8f0; border: 2px solid #1e293b;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+      cursor: grabbing; position: relative; z-index: 10;
+    }
+    .drag-order-num {
+      width: 24px; height: 24px; border-radius: 6px;
+      background: var(--surface-header); color: var(--header-blue);
+      font-weight: 800; font-size: 12px;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .drag-order-name { flex: 1; font-weight: 600; font-size: 13px; color: var(--text); }
+    .drag-handle {
+      touch-action: none; padding: 4px 8px; color: #64748b;
+      font-size: 16px; font-weight: 700; line-height: 1; cursor: grab; flex-shrink: 0;
+    }
+      padding: 12px 14px;
       text-align: right;
     }
     .calc-expr { font-size: 12px; color: #94a3b8; min-height: 16px; }
     .calc-val { font-size: 24px; font-weight: 700; word-break: break-all; }
     .anniv-chip {
       font-size: 11px;
-      padding: 1px 4px;
-      border-radius: 3px;
+      padding: 2px 5px;
+      border-radius: 5px;
       background: #fdf2f8;
       border-left: 3px solid #db2777;
       cursor: pointer;
@@ -414,30 +573,30 @@
     body.app-locked .app-shell { display: none !important; }
     .lock-overlay {
       position: fixed; inset: 0; z-index: 9999;
-      background: #0f172a; color: #f8fafc;
+      background: linear-gradient(135deg, #0f172a 0%, #334155 100%); color: #f8fafc;
       display: flex; align-items: center; justify-content: center;
       padding: 16px;
     }
     .lock-card {
       background: #ffffff; color: var(--text);
-      border-radius: 8px; padding: 22px;
+      border-radius: 16px; padding: 24px;
       width: min(360px, 95vw);
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
     }
     .lock-card h2 { margin: 0 0 6px; font-size: 17px; color: var(--header-blue); }
     .memo-suggest-list {
       position: absolute; top: 100%; left: 0; min-width: 240px; z-index: 80;
-      background: #fff; border: 1px solid var(--border); border-radius: 4px;
-      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+      background: #fff; border: 1px solid var(--border); border-radius: 8px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
       max-height: 220px; overflow-y: auto; margin-top: 2px;
     }
     .memo-suggest-item {
-      padding: 5px 8px; cursor: pointer; font-size: 12px;
+      padding: 6px 10px; cursor: pointer; font-size: 12px;
       display: flex; justify-content: space-between; gap: 8px;
       border-bottom: 1px solid #f1f5f9;
     }
     .memo-suggest-item:last-child { border-bottom: 0; }
-    .memo-suggest-item:hover, .memo-suggest-item.active { background: #eff6ff; color: var(--header-blue); font-weight: 700; }
+    .memo-suggest-item:hover, .memo-suggest-item.active { background: var(--accent-soft); color: var(--header-blue); font-weight: 700; }
     /* === Mobile Responsive Enhancements === */
     #mobile-bottom-nav { display: none; }
     #mobile-drawer-backdrop {
@@ -459,9 +618,10 @@
       .blue-banner .btn-secondary { padding: 5px 8px; font-size: 11px; }
       .app-shell { padding: 8px 8px 76px; gap: 8px; grid-template-columns: minmax(0, 1fr); }
       main, .view-panel, .card-box { min-width: 0; max-width: 100%; }
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; }
-      .kpi-card { padding: 8px 10px; }
-      .kpi-val { font-size: 15px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .kpi-card { padding: 8px 10px; min-width: 0; }
+      .kpi-value { font-size: 16px; }
+      .mode-banner { padding: 7px 10px; gap: 8px; }
       .quick-tabs {
         flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
         gap: 4px; padding-bottom: 4px;
@@ -479,7 +639,8 @@
       #btn-calc, #btn-anniversary { margin-left: 2px !important; padding: 2px 3px; font-size: 10px; line-height: 1.1; white-space: normal; width: 22px; text-align: center; }
       .m-break { display: block; }
       #btn-open-today-entry { white-space: nowrap; line-height: 1.25; padding: 6px 10px; flex-shrink: 0; margin-left: auto; }
-      .calendar-grid { max-width: 100%; width: 100%; }
+      .weekdays, .calendar-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; max-width: 100%; width: 100%; }
+      .weekdays div { font-size: 11px; padding: 4px 0; min-width: 0; }
       .calendar-grid .cal-head-cell { padding: 4px 1px; font-size: 11px; }
       .cal-cell { min-height: 54px; min-width: 0; padding: 2px; font-size: 10px; }
       .cal-cell-head { font-size: 11px; align-items: flex-start; gap: 1px; }
@@ -532,7 +693,7 @@
 <body>
   <div id="lock-screen" class="lock-overlay hidden" role="dialog" aria-modal="true">
     <div class="lock-card">
-      <h2>🔒 전문가계부 잠금</h2>
+      <h2>🔒 쉽고 편한 내맘대로 전문가계부</h2>
       <p class="muted" style="margin:0 0 12px;">가계부를 열람하려면 비밀번호를 입력하세요.</p>
       <form id="lock-unlock-form" style="display:flex; flex-direction:column; gap:8px;">
         <input type="password" id="lock-unlock-input" required placeholder="비밀번호 입력" autocomplete="current-password" />
@@ -554,10 +715,10 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v8.9</span></h1>
+    <h1>쉽고 편한 내맘대로 전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v9.24</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
-      <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
+      <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 가계부 사용방법</button>
     </div>
   </header>
 
@@ -594,16 +755,16 @@
           <button id="btn-open-today-entry" class="btn-lime" type="button">오늘 날짜로 <span class="m-break"></span>바로 입력</button>
         </div>
 
-        <div class="quick-bar" style="border:1px solid var(--border); border-radius:6px; margin-bottom:8px;">
+        <div class="quick-bar" style="border:1px solid var(--border); border-radius:12px; margin-bottom:10px;">
           <div class="quick-links">
-            <button class="quick-btn active" data-view="main" type="button">[가계부메인]</button>
-            <button class="quick-btn" data-entry="수입작성" type="button">[수입작성]</button>
-            <button class="quick-btn" data-entry="지출작성" type="button">[지출작성]</button>
-            <button class="quick-btn" data-entry="카드사용" type="button">[카드사용]</button>
-            <button class="quick-btn" data-entry="계좌이체" type="button">[계좌이체]</button>
-            <button class="quick-btn" data-entry="적금납입" type="button">[적금납입]</button>
-            <button class="quick-btn" data-entry="보험납입" type="button">[보험납입]</button>
-            <button class="quick-btn" data-entry="대출상환" type="button">[대출상환]</button>
+            <button class="quick-btn active" data-view="main" type="button">가계부메인</button>
+            <button class="quick-btn" data-entry="수입작성" type="button">수입작성</button>
+            <button class="quick-btn" data-entry="지출작성" type="button">지출작성</button>
+            <button class="quick-btn" data-entry="카드사용" type="button">카드사용</button>
+            <button class="quick-btn" data-entry="계좌이체" type="button">계좌이체</button>
+            <button class="quick-btn" data-entry="적금납입" type="button">적금납입</button>
+            <button class="quick-btn" data-entry="보험납입" type="button">보험납입</button>
+            <button class="quick-btn" data-entry="대출상환" type="button">대출상환</button>
           </div>
           <div class="muted" id="top-settlement-info">결산일: 매달 1일</div>
         </div>
@@ -701,7 +862,7 @@
             <div style="margin-top:4px; color:#db2777;">:: 총 결제선택 금액 : <input id="cp-selected-sum" readonly style="width:120px; text-align:right; font-weight:700;" /> 원</div>
           </div>
 
-          <div style="background:#cbd5e1; font-weight:700; padding:5px 8px; margin-top:10px;">:: 결제하기</div>
+          <div style="background:var(--surface-soft); border:1px solid var(--border); border-bottom:0; border-radius:8px 8px 0 0; font-weight:700; padding:6px 10px; margin-top:10px; color:var(--header-blue);">결제하기</div>
           <table class="data-table" style="margin-top:0;">
             <tbody>
               <tr>
@@ -726,7 +887,7 @@
             </tbody>
           </table>
 
-          <div style="background:#cbd5e1; font-weight:700; padding:5px 8px; margin-top:10px;">:: 결제내역</div>
+          <div style="background:var(--surface-soft); border:1px solid var(--border); border-bottom:0; border-radius:8px 8px 0 0; font-weight:700; padding:6px 10px; margin-top:10px; color:var(--header-blue);">결제내역</div>
           <table class="data-table" style="margin-top:0;">
             <thead>
               <tr><th>사용일</th><th>거래처</th><th>대항목</th><th>사용내용</th><th>회차</th><th class="num">금액</th></tr>
@@ -736,7 +897,7 @@
           <div id="cp-settled-footer" style="border:1px solid var(--border); padding:8px; background:#f8fafc; margin-top:4px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;"></div>
 
           <div style="text-align:right; margin-top:8px;">
-            <button id="cp-back-main" class="btn-secondary" type="button">[가계부 메인화면]</button>
+            <button id="cp-back-main" class="btn-secondary" type="button">가계부 메인화면</button>
           </div>
         </div>
       </section>
@@ -863,8 +1024,8 @@
       <section id="view-income-cats" class="view-panel">
         <div class="card-box">
           <div class="subtabs" id="income-cats-subtabs" style="margin-bottom:10px;">
-            <button class="subtab active" data-ictab="list" type="button">[수입항목 설정]</button>
-            <button class="subtab" data-ictab="order" type="button">[수입항목 순서]</button>
+            <button class="subtab active" data-ictab="list" type="button">수입항목 설정</button>
+            <button class="subtab" data-ictab="order" type="button">수입항목 순서</button>
           </div>
           <div id="income-cats-content"></div>
         </div>
@@ -874,8 +1035,8 @@
       <section id="view-expense-cats" class="view-panel">
         <div class="card-box">
           <div class="subtabs" id="expense-cats-subtabs" style="margin-bottom:10px;">
-            <button class="subtab active" data-ectab="major" type="button">[지출대항목 설정]</button>
-            <button class="subtab" data-ectab="order" type="button">[지출대항목순서]</button>
+            <button class="subtab active" data-ectab="major" type="button">지출대항목 설정</button>
+            <button class="subtab" data-ectab="order" type="button">지출대항목순서</button>
           </div>
           <div id="expense-cats-content"></div>
         </div>
@@ -947,6 +1108,11 @@
             </label>
             <button id="btn-reset-all" class="btn-secondary" type="button" style="color:var(--red);">가계부 데이터 초기화</button>
           </div>
+          <div style="margin-top:10px; padding:8px 12px; background:#fff1f2; border:1px solid #fecdd3; border-radius:8px; color:#9f1239; font-size:12px; line-height:1.55;">
+            <strong>※ 가계부 데이터 초기화 주의사항</strong><br/>
+            · 초기화 시 등록된 <strong>모든 통장·카드·고정수입/지출·항목 설정·거래내역·기념일</strong>이 삭제되고 초기 예시 상태로 되돌아갑니다.<br/>
+            · 초기화된 데이터는 <strong>복구할 수 없으므로</strong>, 실행 전 반드시 위의 <strong>[JSON 백업 다운로드]</strong>로 먼저 백업 파일을 저장해 주세요.
+          </div>
           <div id="import-meta-box" class="muted" style="margin-top:10px;"></div>
         </div>
         <div class="card-box">
@@ -965,17 +1131,17 @@
           <p class="warn-text" style="margin:8px 0 0; font-size:12px;">※ 주의: 잠금 상태에서 비밀번호를 분실할 경우 별도의 비밀번호 재설정(찾기) 기능이 제공되지 않으므로 비밀번호를 꼭 기억해 두세요.</p>
         </div>
         <div class="card-box">
-          <h2 style="margin-top:0;">📖 전문가계부 사용방법</h2>
+          <h2 style="margin-top:0;">📖 쉽고 편한 내맘대로 전문가계부 사용방법</h2>
           <p class="muted" style="margin-top:0;">처음 사용하시는 분을 위해 초기 계좌/카드 설정부터 매일 입력, 고정지출 확정, 카드결제, 백업까지 단계별 안내를 제공합니다.</p>
-          <button id="btn-open-guide" class="btn-primary" type="button">전문가계부 사용방법</button>
+          <button id="btn-open-guide" class="btn-primary" type="button">사용방법 보기</button>
         </div>
       </section>
     </main>
 
-    <!-- 우측 사이드바 (참고사진 1.가계부메인.png 구조) -->
+    <!-- 우측 사이드바 -->
     <aside class="sidebar">
       <div class="side-group">
-        <h3>전문가계부</h3>
+        <h3>가계부 메뉴</h3>
         <button class="side-btn active" data-view="main" type="button">가계부메인</button>
         <button class="side-btn" data-entry="지출작성" type="button">가계부작성</button>
         <button class="side-btn" data-view="cardpay" type="button">카드결제</button>
@@ -1008,55 +1174,57 @@
   <!-- 배포용 상세 사용방법 모달 -->
   <div id="guide-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-content wide" style="max-width:860px; max-height:85vh; overflow-y:auto;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; position:sticky; top:0; background:#fff; padding-bottom:6px; border-bottom:1px solid var(--line);">
-        <h3 style="margin:0;">📖 전문가계부 상세 사용방법</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; position:sticky; top:0; background:#fff; padding-bottom:6px; border-bottom:1px solid var(--border);">
+        <h3 style="margin:0;">📖 쉽고 편한 내맘대로 전문가계부 상세 사용방법</h3>
         <button type="button" id="guide-modal-close" class="btn-lime">닫기(X)</button>
       </div>
       <div style="line-height:1.65; font-size:13px;">
-        <div class="card-box" style="background:#f8fbff; border-color:#cfe0f7; margin-bottom:10px;">
+        <div class="card-box" style="background:var(--surface-soft); border-color:var(--border); margin-bottom:10px;">
           <strong>💡 시작 전 알아두기 (데이터 저장 및 사용 환경)</strong>
           <ul style="margin:6px 0 0 18px; padding:0;">
             <li><strong>단일 HTML 파일</strong>: 별도 프로그램 설치나 인터넷 연결 없이 웹 브라우저(Chrome, Edge 등)에서 이 파일만 열면 즉시 사용할 수 있습니다.</li>
             <li><strong>브라우저 내부 저장</strong>: 모든 데이터는 서버가 아닌 <strong>현재 사용 중인 PC와 해당 웹 브라우저 내부(IndexedDB)</strong>에 자동 저장되므로, <strong>항상 같은 위치의 파일을 같은 브라우저로 열어야</strong> 기존 입력 내역이 유지됩니다. (예: Chrome에서 쓰다가 Edge로 열거나 파일 위치를 옮기면 새 가계부로 보일 수 있습니다.)</li>
-            <li><strong>백업 필수 안내</strong>: 다른 PC나 다른 브라우저로 옮기기 전, 또는 <strong style="color:#d93025;">브라우저 캐시·기록을 삭제하기 전에는 반드시</strong> <strong>[백업 · 복원] → JSON 백업 다운로드</strong>로 백업 파일을 저장해 두세요.</li>
-            <li><strong>기본 예시 데이터 자동 세팅</strong>: 처음 설치·실행 시 바로 이해하고 체험해 보실 수 있도록 <strong>예시 통장·카드·수입/지출 항목·고정수입·고정지출</strong>이 기본 세팅되어 있습니다. 처음 사용하실 때는 <strong>[가계부설정]</strong>에서 <strong>본인의 실제 계좌·카드·금액·날짜에 맞게 수정하거나 불필요한 예시 항목을 삭제한 뒤 사용</strong>하세요.</li>
+            <li><strong>백업 필수 안내</strong>: 다른 PC나 다른 브라우저로 옮기기 전, 또는 <strong style="color:var(--red);">브라우저 인터넷 사용 기록을 삭제하기 전에는 반드시</strong> <strong>백업 · 복원 → JSON 백업 다운로드</strong>로 백업 파일을 저장해 두세요.</li>
+            <li><strong>기본 예시 데이터 자동 세팅</strong>: 처음 설치·실행 시 바로 이해하고 체험해 보실 수 있도록 <strong>예시 통장·카드·수입/지출 항목·고정수입·고정지출</strong>이 기본 세팅되어 있습니다. 처음 사용하실 때는 <strong>가계부설정</strong>에서 <strong>본인의 실제 계좌·카드·금액·날짜에 맞게 수정하거나 불필요한 예시 항목을 삭제한 뒤 사용</strong>하세요.</li>
           </ul>
         </div>
 
-        <h4 style="margin:12px 0 4px; color:var(--primary);">1단계. 통장 및 신용·체크카드 등록 (우측/전체메뉴: 가계부설정 → 통장/카드설정)</h4>
+        <h4 style="margin:12px 0 4px; color:var(--header-blue);">1단계. 통장 및 신용·체크카드 등록 (우측/전체메뉴: 가계부설정 → 통장/카드설정)</h4>
         <ul style="margin:4px 0 8px 18px; padding:0;">
           <li><strong>통장/계좌 추가</strong>: 지갑(현금), 입출금통장, 적금/저축통장, 보험, 대출 계좌를 추가하고 시작 날짜 기준 <strong>기초잔액</strong>을 입력합니다.</li>
-          <li><strong>신용카드 &amp; 체크카드 추가</strong>: 카드종류에서 <code>일반카드</code>(결제일·결제통장·사용기간 설정 → 월별 청구액 자동 계산) 또는 <strong><code>체크카드</code></strong>(결제은행만 연결 → 사용 즉시 통장 출금 및 <code>체크카드소계</code> 집계)를 선택해 등록합니다.</li>
+          <li><strong>신용카드 &amp; 체크카드 추가</strong>: 카드종류에서 <code>일반카드</code>(결제일·결제은행·카드사 <strong>이용대금명세서(청구서) 상단의 이용기간</strong> 입력 → 월별 청구액 자동 계산) 또는 <strong><code>체크카드</code></strong>(선택 시 사용기간·결제일 항목이 자동 숨김 처리되며 결제은행만 연결 → 사용 즉시 통장 출금 및 <code>체크카드소계</code> 집계)를 선택해 등록합니다.</li>
+          <li><strong>통장순서 / 카드순서 변경</strong>: 목록의 항목을 <strong>마우스로 드래그</strong>(모바일은 오른쪽 손잡이 <code>⋮⋮</code> 터치 이동)하여 원하는 위치에 놓으면 즉시 자동 저장됩니다.</li>
         </ul>
 
-        <h4 style="margin:12px 0 4px; color:var(--primary);">2단계. 수입·지출 항목 및 고정지출 설정 (가계부설정)</h4>
+        <h4 style="margin:12px 0 4px; color:var(--header-blue);">2단계. 수입·지출 항목 및 고정지출 설정 (가계부설정)</h4>
         <ul style="margin:4px 0 8px 18px; padding:0;">
-          <li><strong>수입항목설정 / 지출항목설정</strong>: 내 생활 패턴에 맞게 대항목과 소항목을 추가·수정할 수 있습니다.</li>
-          <li><strong>고정지출설정</strong>: 월세, 관리비, 공과금, 적금, 보험, 대출원리금 등 매달 반복되는 지출을 등록하면 달력에 자동으로 <code>[예정]</code> 일정이 표시됩니다. (금액이 매달 바뀌는 항목은 금액을 비워 두면 <code>미확정</code>으로 표시됩니다.)</li>
+          <li><strong>수입항목설정 / 지출항목설정</strong>: 내 생활 패턴에 맞게 대항목과 소항목을 추가·수정할 수 있으며, <strong>순서 탭</strong>에서 마우스(모바일은 <code>⋮⋮</code>) 드래그로 순서를 변경하면 자동 저장됩니다.</li>
+          <li><strong>고정지출설정</strong>: 월세, 관리비, 공과금, 적금, 보험, 대출원리금 등 매달 반복되는 지출을 등록하면 달력에 자동으로 <code>[예정]</code> 일정(파란색)이 표시됩니다. (금액이 매달 바뀌는 항목은 금액을 비워 두면 <code>미확정</code>(노란색)으로 표시됩니다.)</li>
         </ul>
 
-        <h4 style="margin:12px 0 4px; color:var(--primary);">3단계. 매일 가계부 작성하기 (달력 클릭, 상단 탭, 모바일 하단 [작성])</h4>
+        <h4 style="margin:12px 0 4px; color:var(--header-blue);">3단계. 매일 가계부 작성하기 (달력 클릭, 상단 메뉴, 오늘 날짜로 바로 입력)</h4>
         <ul style="margin:4px 0 8px 18px; padding:0;">
-          <li>달력의 원하는 날짜를 클릭하거나 상단의 <code>[수입작성]</code>, <code>[지출작성]</code>, <code>[카드사용]</code>, <code>[계좌이체]</code>, <code>[적금납입]</code>, <code>[보험납입]</code>, <code>[대출상환]</code> 버튼(모바일은 하단 <strong>[작성]</strong>)을 눌러 입력합니다.</li>
-          <li><strong>문자/알림 붙여넣기 자동 입력</strong>: <code>[수입작성]</code>·<code>[지출작성]</code>·<code>[카드사용]</code> 입력창 상단의 <strong><code>카드/은행 문자 붙여넣기 시 자동 입력</code></strong> 칸에 카드 승인 문자나 은행 입출금 알림을 붙여넣으면(또는 <strong>[자동인식]</strong> 클릭) 날짜·금액·카드/계좌·할부개월·내용이 자동으로 채워집니다.</li>
-          <li><strong>카드사용 &amp; 체크카드 · 현금서비스</strong>: 일반 신용카드는 <code>일시불,할부</code>를 선택하고, <strong>체크카드</strong>도 <code>[카드사용]</code>에서 해당 카드를 선택해 입력하면 연결된 결제은행 계좌에서 즉시 출금됩니다. 현금서비스를 받은 경우 사용구분에서 <strong><code>현금서비스</code></strong>를 선택한 뒤 입금 받을 지갑 또는 통장을 지정하면 카드 청구액과 해당 계좌 입금이 동시에 반영됩니다.</li>
+          <li>달력의 원하는 날짜를 클릭하거나 상단의 <strong><code>오늘 날짜로 바로 입력</code></strong> 버튼, 상단 메뉴(<code>수입작성</code>, <code>지출작성</code>, <code>카드사용</code>, <code>계좌이체</code>, <code>적금납입</code>, <code>보험납입</code>, <code>대출상환</code> / 모바일은 하단 <strong>작성</strong>)를 눌러 입력합니다.</li>
+          <li><strong>달력 색상 구분</strong>: <strong>오늘 날짜</strong>는 앰버(노란) 바탕, <strong>클릭한 날짜</strong>는 진한 슬레이트 바탕·테두리, <strong>고정지출 예정</strong>은 파란 칩, <strong>납부 완료</strong>는 초록 칩으로 구분됩니다.</li>
+          <li><strong>문자/알림 붙여넣기 자동 입력</strong>: <code>수입작성</code>·<code>지출작성</code>·<code>카드사용</code> 입력창 상단의 <strong><code>카드/은행 문자 붙여넣기 시 자동 입력</code></strong> 칸에 카드 승인 문자나 은행 입출금 알림을 붙여넣으면(또는 <strong>자동인식</strong> 클릭) 날짜·금액·카드/계좌·할부개월·내용이 자동으로 채워집니다.</li>
+          <li><strong>카드사용 &amp; 체크카드 · 현금서비스</strong>: 일반 신용카드는 <code>일시불,할부</code>를 선택하고, <strong>체크카드</strong>도 <code>카드사용</code>에서 해당 카드를 선택해 입력하면 연결된 결제은행 계좌에서 즉시 출금됩니다. 현금서비스를 받은 경우 사용구분에서 <strong><code>현금서비스</code></strong>를 선택한 뒤 입금 받을 지갑 또는 통장을 지정하면 카드 청구액과 해당 계좌 입금이 동시에 반영됩니다.</li>
           <li><strong>내용/메모 자동완성</strong>: 과거에 입력한 내용은 첫 글자(또는 초성)만 입력해도 목록이 자동 표시되어 빠르게 선택할 수 있습니다.</li>
-          <li>입력한 내역은 팝업 하단 표에서 <strong>[수정]</strong> 또는 <strong>[삭제]</strong> 버튼으로 언제든 고칠 수 있습니다.</li>
+          <li>입력한 내역은 팝업 하단 표에서 <strong>수정</strong> 또는 <strong>삭제</strong> 버튼으로 언제든 고칠 수 있습니다.</li>
         </ul>
 
-        <h4 style="margin:12px 0 4px; color:var(--primary);">4단계. 고정지출 확정 및 카드결제 처리</h4>
+        <h4 style="margin:12px 0 4px; color:var(--header-blue);">4단계. 고정지출 확정 및 카드결제 처리</h4>
         <ul style="margin:4px 0 8px 18px; padding:0;">
-          <li><strong>고정지출 확정</strong>: 달력에 표시된 <code>[예정]</code> 일정을 클릭해 실제 출금일·지출원·금액을 확인한 뒤 <strong>[선택된 목록 지출]</strong>을 누르면 <code>[완료]</code>로 바뀌며 계좌 잔액에서 차감됩니다. 완료 후에도 다시 클릭해 금액을 수정하거나 <code>[예정으로 되돌리기]</code>가 가능합니다.</li>
-          <li><strong>카드결제 처리</strong>: 우측 메뉴 <strong>[카드결제]</strong>(또는 달력 하단 카드통계의 카드명 클릭)에서 월별 사용금액을 확인하고 결제 완료를 처리할 수 있습니다. 사용액이 0원인 달도 0원으로 결제 완료가 가능합니다.</li>
+          <li><strong>고정지출 확정</strong>: 달력에 표시된 <code>[예정]</code> 일정을 클릭해 실제 출금일·지출원·금액을 확인한 뒤 <strong>선택된 목록 지출</strong>을 누르면 <code>[완료]</code>로 바뀌며 계좌 잔액에서 차감됩니다. 완료 후에도 다시 클릭해 금액을 수정하거나 <code>예정전환</code>이 가능합니다.</li>
+          <li><strong>카드결제 처리</strong>: 우측 메뉴 <strong>카드결제</strong>(또는 달력 하단 카드통계의 카드명 클릭)에서 월별 사용금액을 확인하고 결제 완료를 처리할 수 있습니다. 사용액이 0원인 달도 0원으로 결제 완료가 가능합니다.</li>
         </ul>
 
-        <h4 style="margin:12px 0 4px; color:var(--primary);">5단계. 통계 · 대차대조표 · 보안 및 백업</h4>
+        <h4 style="margin:12px 0 4px; color:var(--header-blue);">5단계. 통계 · 대차대조표 · 계산기 · 보안 및 백업</h4>
         <ul style="margin:4px 0 8px 18px; padding:0;">
           <li><strong>상단 요약 카드</strong>: 당월(1일~말일) 출금예정·카드 결제예정·납부 완료·앞으로 준비할 금액을 한눈에 확인하며, <strong>앞으로 준비할 금액</strong> 카드를 누르면 통장별 부족금액 화면으로 이동합니다.</li>
-          <li><strong>달력 하단 &amp; 가계부통계</strong>: 하단 탭(<code>가계현황</code>, <code>지출현황</code>, <code>카드사용현황</code>, <code>수입현황</code>, <code>대차대조표</code>)과 우측 7가지 통계(<code>대소항목별통계</code>~<code>연간통계</code>)로 소비 흐름을 분석할 수 있습니다.</li>
-          <li><strong>계산기 &amp; 기념일</strong>: 달력 상단 월 선택 옆 <strong>[계산기]</strong>와 <strong>[기념일]</strong> 버튼으로 일정 관리와 간단한 계산을 바로 할 수 있습니다.</li>
+          <li><strong>달력 하단 &amp; 가계부통계</strong>: 하단 탭(<code>가계현황</code>, <code>지출현황</code>, <code>카드사용현황</code>, <code>수입현황</code>, <code>대차대조표</code>)과 우측 통계 메뉴(<code>대소항목별통계</code>~<code>연간통계</code>)로 소비 흐름을 분석할 수 있습니다.</li>
+          <li><strong>회계용 계산기 &amp; 기념일</strong>: 달력 상단 월 선택 옆 <strong>계산기</strong>를 누르면 제목 바를 드래그해 화면 어디든 옮길 수 있는 플로팅 창이 열리며, 우측 정렬 입력 및 키보드 숫자·사칙연산(<code>Enter</code>/<code>Esc</code>)을 지원합니다. <strong>기념일</strong> 버튼으로 양·음력 기념일도 관리할 수 있습니다.</li>
           <li><strong>모바일 화면 안내</strong>: 스마트폰에서는 하단 탭바(<code>메인</code>, <code>작성</code>, <code>카드결제</code>, <code>준비금액</code>, <code>전체메뉴</code>)로 빠르게 이동하며, 달력을 스크롤해도 요일바가 상단에 고정됩니다. 달력의 고정지출 배지는 간결하게 항목명과 상태만 표시되며, 터치하면 금액 확인·수정이 가능합니다.</li>
-          <li><strong>비밀번호 잠금 및 백업·초기화</strong>: <strong>[백업 · 복원]</strong> 메뉴에서 파일 열람 비밀번호를 설정하거나, <code>JSON 백업 다운로드/복원</code>으로 PC와 스마트폰 간 데이터를 옮길 수 있으며, 처음부터 다시 시작하려면 <strong>[가계부 데이터 초기화]</strong>를 사용하세요.</li>
+          <li><strong>비밀번호 잠금 및 백업·초기화</strong>: <strong>백업 · 복원</strong> 메뉴에서 파일 열람 비밀번호를 설정할 수 있으며(※ 비밀번호 분실 시 재설정/찾기 기능은 제공되지 않습니다), <code>JSON 백업 다운로드/복원</code>으로 PC와 스마트폰 간 데이터를 옮길 수 있습니다(복원 완료 시 완료 팝업 표시). <strong style="color:var(--red);">가계부 데이터 초기화</strong> 실행 시 모든 데이터가 삭제되어 복구할 수 없으므로 반드시 먼저 백업 파일을 저장해 두세요.</li>
         </ul>
       </div>
     </div>
@@ -1070,13 +1238,13 @@
         <button type="button" id="entry-modal-close" class="btn-lime">닫 기(X)</button>
       </div>
       <div class="subtabs" id="entry-modal-tabs">
-        <button class="subtab" data-mtype="수입작성" type="button">[수입작성]</button>
-        <button class="subtab active" data-mtype="지출작성" type="button">[지출작성]</button>
-        <button class="subtab" data-mtype="카드사용" type="button">[카드사용]</button>
-        <button class="subtab" data-mtype="계좌이체" type="button">[계좌이체]</button>
-        <button class="subtab" data-mtype="적금납입" type="button">[적금납입]</button>
-        <button class="subtab" data-mtype="보험납입" type="button">[보험납입]</button>
-        <button class="subtab" data-mtype="대출상환" type="button">[대출상환]</button>
+        <button class="subtab" data-mtype="수입작성" type="button">수입작성</button>
+        <button class="subtab active" data-mtype="지출작성" type="button">지출작성</button>
+        <button class="subtab" data-mtype="카드사용" type="button">카드사용</button>
+        <button class="subtab" data-mtype="계좌이체" type="button">계좌이체</button>
+        <button class="subtab" data-mtype="적금납입" type="button">적금납입</button>
+        <button class="subtab" data-mtype="보험납입" type="button">보험납입</button>
+        <button class="subtab" data-mtype="대출상환" type="button">대출상환</button>
       </div>
       <div id="wrap-sms-paste" style="display:flex; gap:4px; align-items:center; margin-bottom:6px;">
         <input id="tx-sms-input" type="text" placeholder="카드/은행 문자 붙여넣기 시 자동 입력" style="flex:1; min-width:0; font-size:12px; padding:4px 8px; border:1px solid var(--border); border-radius:4px;" />
@@ -1129,43 +1297,41 @@
     </div>
   </div>
 
-  <!-- 회계용 계산기 팝업 모달 -->
-  <div id="calc-modal" class="modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-content" style="width:320px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <h3 style="margin:0;">회계용 계산기</h3>
-        <button type="button" id="calc-close" class="btn-lime">닫기(X)</button>
-      </div>
-      <div class="calc-screen">
-        <div id="calc-expr" class="calc-expr"></div>
-        <div id="calc-display" class="calc-val">0</div>
-      </div>
-      <div class="calc-grid" id="calc-buttons">
-        <button type="button" class="calc-btn op" data-ck="MC">MC</button>
-        <button type="button" class="calc-btn op" data-ck="MR">MR</button>
-        <button type="button" class="calc-btn op" data-ck="M+">M+</button>
-        <button type="button" class="calc-btn op" data-ck="C">C</button>
-        <button type="button" class="calc-btn" data-ck="7">7</button>
-        <button type="button" class="calc-btn" data-ck="8">8</button>
-        <button type="button" class="calc-btn" data-ck="9">9</button>
-        <button type="button" class="calc-btn op" data-ck="/">÷</button>
-        <button type="button" class="calc-btn" data-ck="4">4</button>
-        <button type="button" class="calc-btn" data-ck="5">5</button>
-        <button type="button" class="calc-btn" data-ck="6">6</button>
-        <button type="button" class="calc-btn op" data-ck="*">×</button>
-        <button type="button" class="calc-btn" data-ck="1">1</button>
-        <button type="button" class="calc-btn" data-ck="2">2</button>
-        <button type="button" class="calc-btn" data-ck="3">3</button>
-        <button type="button" class="calc-btn op" data-ck="-">-</button>
-        <button type="button" class="calc-btn" data-ck="0">0</button>
-        <button type="button" class="calc-btn" data-ck="00">00</button>
-        <button type="button" class="calc-btn" data-ck=".">.</button>
-        <button type="button" class="calc-btn op" data-ck="+">+</button>
-        <button type="button" class="calc-btn op" data-ck="BS">←</button>
-        <button type="button" class="calc-btn op" data-ck="%">%</button>
-        <button type="button" class="calc-btn op" data-ck="COPY">복사</button>
-        <button type="button" class="calc-btn eq" data-ck="=">=</button>
-      </div>
+  <!-- 회계용 계산기 플로팅 창 (드래그 이동 가능) -->
+  <div id="calc-modal" class="calc-floating hidden" role="dialog" aria-label="회계용 계산기">
+    <div id="calc-drag-handle" class="calc-drag-header" title="드래그하여 창 이동">
+      <h3 style="margin:0; font-size:15px;">🧮 회계용 계산기 <span class="muted" style="font-size:11px; font-weight:500;">(드래그 이동)</span></h3>
+      <button type="button" id="calc-close" class="btn-lime">닫기(X)</button>
+    </div>
+    <div class="calc-screen">
+      <div id="calc-expr" class="calc-expr"></div>
+      <div id="calc-display" class="calc-val">0</div>
+    </div>
+    <div class="calc-grid" id="calc-buttons">
+      <button type="button" class="calc-btn op" data-ck="MC">MC</button>
+      <button type="button" class="calc-btn op" data-ck="MR">MR</button>
+      <button type="button" class="calc-btn op" data-ck="M+">M+</button>
+      <button type="button" class="calc-btn op" data-ck="C">C</button>
+      <button type="button" class="calc-btn" data-ck="7">7</button>
+      <button type="button" class="calc-btn" data-ck="8">8</button>
+      <button type="button" class="calc-btn" data-ck="9">9</button>
+      <button type="button" class="calc-btn op" data-ck="/">÷</button>
+      <button type="button" class="calc-btn" data-ck="4">4</button>
+      <button type="button" class="calc-btn" data-ck="5">5</button>
+      <button type="button" class="calc-btn" data-ck="6">6</button>
+      <button type="button" class="calc-btn op" data-ck="*">×</button>
+      <button type="button" class="calc-btn" data-ck="1">1</button>
+      <button type="button" class="calc-btn" data-ck="2">2</button>
+      <button type="button" class="calc-btn" data-ck="3">3</button>
+      <button type="button" class="calc-btn op" data-ck="-">-</button>
+      <button type="button" class="calc-btn" data-ck="0">0</button>
+      <button type="button" class="calc-btn" data-ck="00">00</button>
+      <button type="button" class="calc-btn" data-ck=".">.</button>
+      <button type="button" class="calc-btn op" data-ck="+">+</button>
+      <button type="button" class="calc-btn op" data-ck="BS">←</button>
+      <button type="button" class="calc-btn op" data-ck="%">%</button>
+      <button type="button" class="calc-btn op" data-ck="COPY">복사</button>
+      <button type="button" class="calc-btn eq" data-ck="=">=</button>
     </div>
   </div>
 
@@ -1173,7 +1339,7 @@
   <div id="anniv-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-content wide">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <h3 style="margin:0;">:+: 기념일 입력(해마다 반복되는 생일, 기념일을 입력하세요) :+:</h3>
+        <h3 style="margin:0;">기념일 입력 (해마다 반복되는 생일·기념일)</h3>
         <button type="button" id="anniv-close" class="btn-lime">닫 기(X)</button>
       </div>
       <form id="anniv-form" style="border:1px solid var(--border); padding:10px; border-radius:4px; background:#f8fafc;">
@@ -1202,7 +1368,7 @@
         <button type="button" id="anniv-next-year" class="btn-secondary">▶</button>
         <span id="anniv-today-label" class="muted" style="position:absolute; right:0;"></span>
       </div>
-      <div style="background:#cbd5e1; text-align:center; font-weight:700; padding:5px;">:+: 생일, 기념일 리스트 :+:</div>
+      <div style="background:var(--surface-soft); border:1px solid var(--border); border-bottom:0; border-radius:8px 8px 0 0; text-align:center; font-weight:700; padding:6px; color:var(--header-blue);">생일 · 기념일 리스트</div>
       <table class="data-table" style="margin-top:0;">
         <thead>
           <tr><th>기념일내용</th><th>기념일</th><th id="anniv-col-year">2026 기념일</th><th>수 정</th><th>삭 제</th></tr>
@@ -1215,11 +1381,11 @@
   <!-- 고정지출/대출상환/이자/적금 실행 팝업 모달 (첨부 이미지 양식) -->
   <div id="fixed-exec-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-content wide" style="max-width:960px; width:95vw;">
-      <div style="display:flex; justify-content:space-between; align-items:center; background:#1f70b8; color:#fff; padding:6px 10px; border-radius:4px; margin-bottom:8px;">
-        <strong id="fixed-exec-title">전문가계부 · 고정지출</strong>
+      <div style="display:flex; justify-content:space-between; align-items:center; background:var(--header-blue); color:#fff; padding:8px 12px; border-radius:8px; margin-bottom:10px;">
+        <strong id="fixed-exec-title">쉽고 편한 내맘대로 전문가계부 · 고정지출</strong>
         <button type="button" id="fixed-exec-close" class="btn-secondary" style="padding:2px 8px;">X</button>
       </div>
-      <div id="fixed-exec-header" style="background:#cbd5e1; text-align:center; font-weight:700; padding:5px;">:+: 고정지출 :-:</div>
+      <div id="fixed-exec-header" style="background:var(--surface-soft); border:1px solid var(--border); border-bottom:0; border-radius:8px 8px 0 0; text-align:center; font-weight:700; padding:6px; color:var(--header-blue);">고정지출</div>
       <table class="data-table" style="margin-top:0;">
         <thead>
           <tr>
@@ -2025,7 +2191,7 @@
       document.getElementById("tx-edit-id").value = tx.id;
       document.getElementById("tx-type-input").value = targetType;
       document.getElementById("tx-date-input").value = tx.date || "";
-      document.getElementById("entry-modal-title").textContent = `:+: ${tx.date || ""} ${targetType} 수정 :+:`;
+      document.getElementById("entry-modal-title").textContent = `${tx.date || ""} ${targetType} 수정`;
       document.getElementById("tx-form-msg").textContent = "수정할 내용을 변경한 뒤 [수정저장]을 누르세요.";
       document.getElementById("entry-modal-tabs").querySelectorAll(".subtab").forEach((b) => {
         b.classList.toggle("active", b.dataset.mtype === targetType);
@@ -2074,7 +2240,7 @@
       document.getElementById("tx-type-input").value = targetType;
       document.getElementById("tx-date-input").value = dateVal;
       resetEntryFormMode();
-      document.getElementById("entry-modal-title").textContent = `:+: ${dateVal} ${targetType} :+:`;
+      document.getElementById("entry-modal-title").textContent = `${dateVal} ${targetType}`;
       document.getElementById("tx-form-msg").textContent = "";
       document.getElementById("entry-modal-tabs").querySelectorAll(".subtab").forEach((b) => {
         b.classList.toggle("active", b.dataset.mtype === targetType);
@@ -2094,9 +2260,9 @@
       if (showLoanCols) {
         const prinSum = items.reduce((s, t) => s + Number(t.principal_amount ?? Math.max(0, Number(t.amount || 0) - Number(t.interest_amount || 0))), 0);
         const intSum = items.reduce((s, t) => s + Number(t.interest_amount || 0), 0);
-        document.getElementById("entry-day-list-title").textContent = `:+: ${dateVal} ${txType} 내역 (합계: ${fmtKrw(total)} · 월상환액 ${fmtKrw(prinSum)} / 대출이자 ${fmtKrw(intSum)}) :+:`;
+        document.getElementById("entry-day-list-title").textContent = `${dateVal} ${txType} 내역 (합계: ${fmtKrw(total)} · 월상환액 ${fmtKrw(prinSum)} / 대출이자 ${fmtKrw(intSum)})`;
       } else {
-        document.getElementById("entry-day-list-title").textContent = `:+: ${dateVal} ${txType} 내역 (합계: ${fmtKrw(total)}) :+:`;
+        document.getElementById("entry-day-list-title").textContent = `${dateVal} ${txType} 내역 (합계: ${fmtKrw(total)})`;
       }
       const isTransfer = ["계좌이체", "적금납입", "보험납입", "대출상환"].includes(txType);
       const accMap = Object.fromEntries(dbState.accounts.map((a) => [a.id, a.name]));
@@ -2916,14 +3082,14 @@
                 </tr>
                 <tr>
                   <th style="text-align:center;">결제은행</th>
-                  <td>
+                  <td id="st-card-bank-td">
                     <select id="st-card-bank" style="width:190px;">
                       <option value="">선 택</option>
                       ${activeAccounts.map((a) => `<option value="${a.id}">${a.name}</option>`).join("")}
                     </select>
                   </td>
-                  <th style="text-align:center;">결제일</th>
-                  <td>
+                  <th id="st-card-payday-th" style="text-align:center;">결제일</th>
+                  <td id="st-card-payday-td">
                     <select id="st-card-payday-sel" style="width:85px;">
                       <option value="">선택</option>
                       ${payDayOpts}
@@ -2931,7 +3097,7 @@
                     <input type="number" id="st-card-payday" min="1" max="31" style="width:65px; text-align:right;" /> 일
                   </td>
                 </tr>
-                <tr>
+                <tr id="st-card-period-row">
                   <th style="text-align:center;">사용기간</th>
                   <td colspan="3" style="line-height:1.9;">
                     <div>
@@ -2948,12 +3114,17 @@
                       <select id="st-card-cash-em">${monthOffsetOpts(-1)}</select>
                       <input type="number" id="st-card-cash-ed" min="1" max="31" value="14" style="width:54px; text-align:right;" /> 일
                     </div>
+                    <div class="muted" style="margin-top:6px; padding:6px 10px; background:var(--surface-soft); border:1px solid var(--border); border-radius:6px; line-height:1.55;">
+                      <strong>※ 사용기간 설정 안내</strong><br/>
+                      카드사 <strong>이용대금명세서(청구서)</strong> 상단의 <strong>「이용기간(신용판매/일시불·할부 · 단기카드대출/현금서비스)」</strong>에 기재된 기간을 그대로 입력해 주세요.<br/>
+                      · 예) 결제일이 <strong>14일</strong>이고 명세서에 <em>전월 1일 ~ 전월 말일</em>로 기재된 경우 → <strong>전월 1일 ~ 전월 31일</strong><br/>
+                      · 예) 결제일이 <strong>25일</strong>이고 명세서에 <em>전전월 12일 ~ 전월 11일</em>로 기재된 경우 → <strong>전전월 12일 ~ 전월 11일</strong>
+                    </div>
                   </td>
                 </tr>
               </tbody>
             </table>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:8px; flex-wrap:wrap;">
-              <span class="muted">*카드종류가 체크카드일경우 사용기간과 결제일은 설정하지 마세요..</span>
+            <div style="display:flex; justify-content:flex-end; align-items:center; margin-top:8px; gap:8px; flex-wrap:wrap;">
               <div style="display:flex; gap:6px;">
                 <button type="button" id="st-card-cancel" class="btn-secondary hidden">취소</button>
                 <button type="submit" id="st-card-submit" class="btn-lime">신용카드추가</button>
@@ -2963,8 +3134,8 @@
 
           <div style="margin-bottom:8px; display:flex; gap:10px; align-items:center;">
             <strong style="color:var(--header-blue);">:: 카드 리스트</strong>
-            <button type="button" id="st-card-filter-active" class="quick-btn ${ui.settingsActiveFilter ? "active" : ""}">[사용중(${activeCards.length})개]</button>
-            <button type="button" id="st-card-filter-inactive" class="quick-btn ${!ui.settingsActiveFilter ? "active" : ""}">[미사용(${inactiveCards.length})개]</button>
+            <button type="button" id="st-card-filter-active" class="quick-btn ${ui.settingsActiveFilter ? "active" : ""}">사용중(${activeCards.length})개</button>
+            <button type="button" id="st-card-filter-inactive" class="quick-btn ${!ui.settingsActiveFilter ? "active" : ""}">미사용(${inactiveCards.length})개</button>
           </div>
           <table class="data-table">
             <thead>
@@ -3013,6 +3184,11 @@
           periodFieldIds.forEach((fid) => {
             document.getElementById(fid).disabled = isCheck;
           });
+          document.getElementById("st-card-payday-th")?.classList.toggle("hidden", isCheck);
+          document.getElementById("st-card-payday-td")?.classList.toggle("hidden", isCheck);
+          const bankTd = document.getElementById("st-card-bank-td");
+          if (bankTd) bankTd.colSpan = isCheck ? 3 : 1;
+          document.getElementById("st-card-period-row")?.classList.toggle("hidden", isCheck);
         };
         const resetCardForm = () => {
           document.getElementById("st-card-id").value = "";
@@ -3206,20 +3382,16 @@
       } else if (t === "acc_order" || t === "card_order") {
         const list = t === "acc_order" ? dbState.accounts : dbState.cards;
         list.sort((a, b) => (a.display_order || 9999) - (b.display_order || 9999));
-        box.innerHTML = `<table class="data-table"><thead><tr><th>순서</th><th>이름</th><th>이동</th></tr></thead><tbody>${
-          list.map((item, idx) => `<tr><td>${idx + 1}</td><td>${item.name}</td><td>
-            <button type="button" class="btn-secondary mv-up" data-idx="${idx}">▲</button>
-            <button type="button" class="btn-secondary mv-dn" data-idx="${idx}">▼</button>
-          </td></tr>`).join("")
-        }</tbody></table>`;
-        box.querySelectorAll(".mv-up").forEach((b) => b.addEventListener("click", async () => {
-          const i = Number(b.dataset.idx);
-          if (i > 0) { [list[i - 1], list[i]] = [list[i], list[i - 1]]; list.forEach((x, idx) => x.display_order = idx + 1); await saveState(); renderSettings(); }
-        }));
-        box.querySelectorAll(".mv-dn").forEach((b) => b.addEventListener("click", async () => {
-          const i = Number(b.dataset.idx);
-          if (i < list.length - 1) { [list[i + 1], list[i]] = [list[i], list[i + 1]]; list.forEach((x, idx) => x.display_order = idx + 1); await saveState(); renderSettings(); }
-        }));
+        const label = t === "acc_order" ? "통장" : "카드";
+        box.innerHTML = renderDragOrderHtml(`${label}순서`, list, "st-drag-list", "st-order-status");
+        bindDragOrder("st-drag-list", "st-order-status", async (ids) => {
+          ids.forEach((id, idx) => {
+            const item = list.find((x) => x.id === id);
+            if (item) item.display_order = idx + 1;
+          });
+          list.sort((a, b) => (a.display_order || 9999) - (b.display_order || 9999));
+          await saveState();
+        });
       } else {
         const typeNames = {
           cash: "지갑(현금)", bank: "입출금통장", savings: "적금저축", insurance: "보험", loan: "대출",
@@ -3240,8 +3412,8 @@
         box.innerHTML = `
           <div style="margin-bottom:8px; display:flex; gap:10px; align-items:center;">
             <strong style="color:var(--header-blue);">:: ${label} 설정</strong>
-            <button type="button" id="st-filter-active" class="quick-btn ${ui.settingsActiveFilter ? "active" : ""}">[사용중(${activeList.length})개]</button>
-            <button type="button" id="st-filter-inactive" class="quick-btn ${!ui.settingsActiveFilter ? "active" : ""}">[미사용(${inactiveList.length})개]</button>
+            <button type="button" id="st-filter-active" class="quick-btn ${ui.settingsActiveFilter ? "active" : ""}">사용중(${activeList.length})개</button>
+            <button type="button" id="st-filter-inactive" class="quick-btn ${!ui.settingsActiveFilter ? "active" : ""}">미사용(${inactiveList.length})개</button>
           </div>
           <form id="acc-edit-form" class="form-grid" style="margin-bottom:10px; border:1px solid var(--border); padding:10px; border-radius:4px; background:#f8fafc;">
             <input type="hidden" name="acc_id" id="st-acc-id" />
@@ -3544,58 +3716,100 @@
           });
         });
       } else {
-        box.innerHTML = `
-          <div style="max-width:440px;">
-            <table class="data-table" style="margin-top:0;">
-              <thead>
-                <tr><th style="text-align:center;">항목 순서 변경</th></tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td style="text-align:center;">
-                    <select id="inc-order-select" size="12" style="width:240px; padding:4px;">
-                      ${incomeCats.map((c) => `<option value="${c.id}">${c.name}</option>`).join("")}
-                    </select>
-                  </td>
-                </tr>
-                <tr>
-                  <td style="text-align:center;">
-                    <button type="button" id="inc-order-up" class="btn-secondary">↑</button> 위로
-                    <button type="button" id="inc-order-down" class="btn-secondary" style="margin-left:8px;">↓</button> 아래로
-                    <button type="button" id="inc-order-save" class="btn-lime" style="margin-left:12px;">확 인</button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>`;
-
-        const sel = document.getElementById("inc-order-select");
-        document.getElementById("inc-order-up").addEventListener("click", () => {
-          const i = sel.selectedIndex;
-          if (i > 0) {
-            const opt = sel.options[i];
-            sel.insertBefore(opt, sel.options[i - 1]);
-            sel.selectedIndex = i - 1;
-          }
-        });
-        document.getElementById("inc-order-down").addEventListener("click", () => {
-          const i = sel.selectedIndex;
-          if (i >= 0 && i < sel.options.length - 1) {
-            const opt = sel.options[i];
-            sel.insertBefore(sel.options[i + 1], opt);
-            sel.selectedIndex = i + 1;
-          }
-        });
-        document.getElementById("inc-order-save").addEventListener("click", async () => {
-          [...sel.options].forEach((opt, idx) => {
-            const cat = dbState.categories.find((c) => c.id === opt.value);
+        box.innerHTML = renderDragOrderHtml("수입항목 순서", incomeCats, "inc-drag-list", "inc-order-status");
+        bindDragOrder("inc-drag-list", "inc-order-status", async (ids) => {
+          ids.forEach((id, idx) => {
+            const cat = dbState.categories.find((c) => c.id === id);
             if (cat) cat.display_order = idx + 1;
           });
           await saveState();
-          renderCurrentView();
-          alert("수입항목 순서가 저장되었습니다.");
         });
       }
+    }
+
+    function renderDragOrderHtml(title, items, listId, statusId) {
+      return `
+        <div class="drag-order-wrap">
+          <div class="drag-order-header">
+            <span>${title}</span>
+            <span id="${statusId}" class="muted" style="font-weight:600;">드래그해서 이동 (자동 저장)</span>
+          </div>
+          <p class="muted" style="margin:0 0 8px; font-size:12px;">
+            PC는 항목을 마우스로 끌어서, 모바일은 오른쪽 손잡이(⋮⋮)를 눌러 원하는 위치에 놓으세요.
+          </p>
+          <div id="${listId}" class="drag-order-list">
+            ${items.map((item, idx) => `
+              <div class="drag-order-item" data-id="${item.id}">
+                <span class="drag-order-num">${idx + 1}</span>
+                <span class="drag-order-name">${item.name}</span>
+                <span class="drag-handle" title="드래그하여 이동">⋮⋮</span>
+              </div>`).join("") || '<div class="muted" style="padding:12px; text-align:center;">등록된 항목이 없습니다.</div>'}
+          </div>
+        </div>`;
+    }
+
+    function bindDragOrder(listId, statusId, onCommit) {
+      const dragList = document.getElementById(listId);
+      const statusEl = document.getElementById(statusId);
+      if (!dragList) return;
+      let draggingEl = null;
+
+      const updateOrderNumbers = () => {
+        dragList.querySelectorAll(".drag-order-item").forEach((el, idx) => {
+          const numEl = el.querySelector(".drag-order-num");
+          if (numEl) numEl.textContent = String(idx + 1);
+        });
+      };
+
+      const onPointerMove = (e) => {
+        if (!draggingEl) return;
+        const items = Array.from(dragList.querySelectorAll(".drag-order-item:not(.dragging)"));
+        let inserted = false;
+        for (const item of items) {
+          const rect = item.getBoundingClientRect();
+          if (e.clientY < rect.top + rect.height / 2) {
+            dragList.insertBefore(draggingEl, item);
+            inserted = true;
+            break;
+          }
+        }
+        if (!inserted) dragList.appendChild(draggingEl);
+        updateOrderNumbers();
+      };
+
+      const onPointerUp = async () => {
+        if (!draggingEl) return;
+        draggingEl.classList.remove("dragging");
+        draggingEl = null;
+        window.removeEventListener("pointermove", onPointerMove);
+        window.removeEventListener("pointerup", onPointerUp);
+        window.removeEventListener("pointercancel", onPointerUp);
+        const ids = Array.from(dragList.querySelectorAll(".drag-order-item")).map((el) => el.dataset.id);
+        await onCommit(ids);
+        if (statusEl) {
+          statusEl.textContent = "순서 저장 완료";
+          statusEl.style.color = "var(--green)";
+          setTimeout(() => {
+            if (statusEl) {
+              statusEl.textContent = "드래그해서 이동 (자동 저장)";
+              statusEl.style.color = "";
+            }
+          }, 1500);
+        }
+      };
+
+      dragList.querySelectorAll(".drag-order-item").forEach((item) => {
+        item.addEventListener("pointerdown", (e) => {
+          const isHandle = Boolean(e.target.closest(".drag-handle"));
+          if (e.pointerType !== "mouse" && !isHandle) return;
+          e.preventDefault();
+          draggingEl = item;
+          item.classList.add("dragging");
+          window.addEventListener("pointermove", onPointerMove);
+          window.addEventListener("pointerup", onPointerUp);
+          window.addEventListener("pointercancel", onPointerUp);
+        });
+      });
     }
 
     function renderExpenseCats() {
@@ -3658,29 +3872,14 @@
       };
 
       if (ui.expenseCatTab === "order") {
-        box.innerHTML = `
-          <div style="max-width:440px;">
-            <table class="data-table" style="margin-top:0;">
-              <thead><tr><th style="text-align:center;">항목 순서 변경</th></tr></thead>
-              <tbody>
-                <tr>
-                  <td style="text-align:center;">
-                    <select id="exp-major-order-select" size="15" style="width:260px; padding:4px;">
-                      ${majors.map((m) => `<option value="${m.id}">${m.name}</option>`).join("")}
-                    </select>
-                  </td>
-                </tr>
-                <tr>
-                  <td style="text-align:center;">
-                    <button type="button" id="exp-major-order-up" class="btn-secondary">↑</button> 위로
-                    <button type="button" id="exp-major-order-dn" class="btn-secondary" style="margin-left:8px;">↓</button> 아래로
-                    <button type="button" id="exp-major-order-save" class="btn-lime" style="margin-left:12px;">확 인</button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>`;
-        setupOrderControls("exp-major-order-select", "exp-major-order-up", "exp-major-order-dn", "exp-major-order-save", "지출대항목 순서가 저장되었습니다.");
+        box.innerHTML = renderDragOrderHtml("지출대항목순서", majors, "exp-major-drag-list", "exp-major-order-status");
+        bindDragOrder("exp-major-drag-list", "exp-major-order-status", async (ids) => {
+          ids.forEach((id, idx) => {
+            const cat = dbState.categories.find((c) => c.id === id);
+            if (cat) cat.display_order = idx + 1;
+          });
+          await saveState();
+        });
         return;
       }
 
@@ -3693,8 +3892,8 @@
         rightHtml = `
           <div id="exp-minor-panel" style="flex:1 1 340px; min-width:0; max-width:100%; border:1px solid var(--border); padding:10px; border-radius:4px; background:#f8fafc;">
             <div class="subtabs" id="exp-minor-subtabs" style="margin-bottom:8px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <button class="subtab ${ui.expenseMinorTab === "list" ? "active" : ""}" data-emtab="list" type="button">[지출소항목 설정]</button>
-              <button class="subtab ${ui.expenseMinorTab === "order" ? "active" : ""}" data-emtab="order" type="button">[지출소항목순서]</button>
+              <button class="subtab ${ui.expenseMinorTab === "list" ? "active" : ""}" data-emtab="list" type="button">지출소항목 설정</button>
+              <button class="subtab ${ui.expenseMinorTab === "order" ? "active" : ""}" data-emtab="order" type="button">지출소항목순서</button>
               <button type="button" id="exp-minor-close" class="btn-secondary" style="margin-left:auto; padding:3px 8px;">닫기(X)</button>
             </div>
             ${ui.expenseMinorTab === "list" ? `
@@ -3740,27 +3939,7 @@
                 <select id="exp-minor-move-minor"><option value="">일반지출</option></select>
                 <button type="button" id="exp-minor-move-btn" class="btn-lime">선택된 목록 항목이동</button>
               </div>
-            ` : `
-              <table class="data-table" style="margin-top:0; background:#fff;">
-                <thead><tr><th style="text-align:center;">항목 순서 변경</th></tr></thead>
-                <tbody>
-                  <tr>
-                    <td style="text-align:center;">
-                      <select id="exp-minor-order-select" size="12" style="width:220px; padding:4px;">
-                        ${minors.map((s) => `<option value="${s.id}">${s.name}</option>`).join("")}
-                      </select>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style="text-align:center;">
-                      <button type="button" id="exp-minor-order-up" class="btn-secondary">↑</button> 위로
-                      <button type="button" id="exp-minor-order-dn" class="btn-secondary" style="margin-left:8px;">↓</button> 아래로
-                      <button type="button" id="exp-minor-order-save" class="btn-lime" style="margin-left:12px;">확 인</button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            `}
+            ` : renderDragOrderHtml(`${selMajor.name} 소항목순서`, minors, "exp-minor-drag-list", "exp-minor-order-status")}
           </div>`;
       }
 
@@ -3796,7 +3975,7 @@
                     <td style="text-align:center;">${idx + 1}</td>
                     <td style="text-align:center;"><input type="checkbox" class="exp-major-chk" data-id="${m.id}" /></td>
                     <td style="text-align:center;"><input type="text" class="exp-major-name" data-id="${m.id}" value="${(m.name || "").replace(/"/g, "&quot;")}" style="width:190px;" /></td>
-                    <td style="text-align:center; white-space:nowrap;"><button type="button" class="btn-secondary exp-open-minor" data-id="${m.id}" style="padding:2px 6px; white-space:nowrap;">[소항목 설정]</button></td>
+                    <td style="text-align:center; white-space:nowrap;"><button type="button" class="btn-secondary exp-open-minor" data-id="${m.id}" style="padding:2px 6px; white-space:nowrap;">소항목 설정</button></td>
                     <td style="text-align:center;"><button type="button" class="btn-lime exp-major-del" data-id="${m.id}">삭제</button></td>
                   </tr>`).join("") || '<tr><td colspan="5" style="text-align:center;" class="muted">등록된 지출항목이 없습니다.</td></tr>'}
               </tbody>
@@ -4019,7 +4198,13 @@
             alert("선택된 소항목이 이동되었습니다.");
           });
         } else {
-          setupOrderControls("exp-minor-order-select", "exp-minor-order-up", "exp-minor-order-dn", "exp-minor-order-save", "지출소항목 순서가 저장되었습니다.");
+          bindDragOrder("exp-minor-drag-list", "exp-minor-order-status", async (ids) => {
+            ids.forEach((id, idx) => {
+              const cat = dbState.categories.find((c) => c.id === id);
+              if (cat) cat.display_order = idx + 1;
+            });
+            await saveState();
+          });
         }
       }
     }
@@ -4800,7 +4985,7 @@
           </div>
         </div>
         <div class="subtabs" style="margin-bottom:8px;">
-          ${smodeList.map(([k, lbl]) => `<button type="button" class="subtab stat-smode-btn ${curSmode === k ? "active" : ""}" data-smode="${k}">[${lbl}]</button>`).join("")}
+          ${smodeList.map(([k, lbl]) => `<button type="button" class="subtab stat-smode-btn ${curSmode === k ? "active" : ""}" data-smode="${k}">${lbl}</button>`).join("")}
         </div>`;
       container.innerHTML = navHtml + '<div class="stat-body"></div>';
       container.querySelector(".stat-prev-m").addEventListener("click", () => { ui.month = shiftMonth(ui.month, -1); onChangeMonth(); });
@@ -5073,7 +5258,7 @@
         const bankDirect = expItems.filter((x) => x.kind === "bank").reduce((s, x) => s + x.amount, 0);
         const realCardPaid = getStatItems(start, end, "total").filter((x) => x.kind === "cardpay").reduce((s, x) => s + x.amount, 0);
         html += `
-          <div style="text-align:center; font-weight:700; margin-top:10px;">:+: 실 지 출 액 :+:</div>
+          <div style="text-align:center; font-weight:700; margin-top:10px; color:var(--header-blue);">실 지 출 액</div>
           <table class="data-table">
             <tbody>
               <tr><td>지갑+통장</td><td class="num">${bankDirect.toLocaleString()}</td></tr>
@@ -5329,7 +5514,7 @@
           </div>
         </div>
         <div class="subtabs" style="margin-bottom:8px;">
-          ${modes.map(([k, lbl]) => `<button type="button" class="subtab sy-smode ${ui.statYearSmode === k ? "active" : ""}" data-smode="${k}">[${lbl}]</button>`).join("")}
+          ${modes.map(([k, lbl]) => `<button type="button" class="subtab sy-smode ${ui.statYearSmode === k ? "active" : ""}" data-smode="${k}">${lbl}</button>`).join("")}
         </div>
         <div id="sy-table-wrap" style="overflow-x:auto;"></div>`;
 
@@ -6106,11 +6291,21 @@
 
       document.getElementById("file-restore").addEventListener("change", async (e) => {
         const file = e.target.files[0];
-        if (!file || !confirm("현재 데이터를 백업 파일로 덮어쓸까요?")) return;
-        const parsed = JSON.parse(await file.text());
-        dbState = parsed.state || parsed;
-        await saveState();
-        renderCurrentView();
+        if (!file || !confirm("현재 데이터를 백업 파일로 덮어쓸까요?")) {
+          e.target.value = "";
+          return;
+        }
+        try {
+          const parsed = JSON.parse(await file.text());
+          dbState = parsed.state || parsed;
+          await saveState();
+          renderCurrentView();
+          alert("백업 파일 복원이 완료되었습니다.");
+        } catch (err) {
+          alert("백업 파일을 불러오는 중 오류가 발생했습니다. 올바른 JSON 백업 파일인지 확인해 주세요.");
+        } finally {
+          e.target.value = "";
+        }
       });
 
 
@@ -6167,8 +6362,8 @@
       const hasExp = occTypes.some((tp) => tp !== "fixed_income");
       const modalKind = (hasInc && !hasExp) ? "고정수입" : (hasInc && hasExp ? "고정수입/지출" : "고정지출");
       const titleEl = document.getElementById("fixed-exec-title");
-      if (titleEl) titleEl.textContent = `전문가계부 · ${modalKind}`;
-      document.getElementById("fixed-exec-header").textContent = `:+: ${modalKind} [${dueDate}] :+:`;
+      if (titleEl) titleEl.textContent = `쉽고 편한 내맘대로 전문가계부 · ${modalKind}`;
+      document.getElementById("fixed-exec-header").textContent = `${modalKind} [${dueDate}]`;
       const isLoanRule = (rule) => Boolean(rule && rule.type === "loan");
       const hasLoan = occs.some((o) => isLoanRule(dbState.recurring_rules.find((r) => r.id === o.rule_id)));
       const allLoan = hasLoan && occs.every((o) => isLoanRule(dbState.recurring_rules.find((r) => r.id === o.rule_id)));
@@ -6720,17 +6915,39 @@
         if (operator === "/") return b === 0 ? 0 : cleanCalcNum(a / b);
         return b;
       };
-      document.getElementById("btn-calc").addEventListener("click", () => {
-        update();
-        document.getElementById("calc-modal").classList.remove("hidden");
-      });
-      document.getElementById("calc-close").addEventListener("click", () => {
-        document.getElementById("calc-modal").classList.add("hidden");
-      });
-      document.getElementById("calc-buttons").addEventListener("click", async (e) => {
-        const btn = e.target.closest("[data-ck]");
-        if (!btn) return;
-        const k = btn.dataset.ck;
+      const calcWin = document.getElementById("calc-modal");
+      const calcDragHandle = document.getElementById("calc-drag-handle");
+      let calcDragState = null;
+      if (calcDragHandle && calcWin) {
+        calcDragHandle.addEventListener("pointerdown", (e) => {
+          if (e.target.closest("button")) return;
+          e.preventDefault();
+          const rect = calcWin.getBoundingClientRect();
+          calcWin.style.transform = "none";
+          calcWin.style.left = `${rect.left}px`;
+          calcWin.style.top = `${rect.top}px`;
+          calcDragState = {
+            startX: e.clientX,
+            startY: e.clientY,
+            origLeft: rect.left,
+            origTop: rect.top,
+          };
+        });
+        window.addEventListener("pointermove", (e) => {
+          if (!calcDragState) return;
+          const maxLeft = Math.max(0, window.innerWidth - calcWin.offsetWidth);
+          const maxTop = Math.max(0, window.innerHeight - calcWin.offsetHeight);
+          const nextLeft = Math.min(maxLeft, Math.max(0, calcDragState.origLeft + (e.clientX - calcDragState.startX)));
+          const nextTop = Math.min(maxTop, Math.max(0, calcDragState.origTop + (e.clientY - calcDragState.startY)));
+          calcWin.style.left = `${nextLeft}px`;
+          calcWin.style.top = `${nextTop}px`;
+        });
+        const stopCalcDrag = () => { calcDragState = null; };
+        window.addEventListener("pointerup", stopCalcDrag);
+        window.addEventListener("pointercancel", stopCalcDrag);
+      }
+
+      const handleCalcKey = async (k) => {
         if (/^\d+$/.test(k)) {
           cur = resetNext || cur === "0" ? (k === "00" ? "0" : k) : cur + k;
           resetNext = false;
@@ -6764,6 +6981,29 @@
           }
         }
         update();
+      };
+
+      document.getElementById("btn-calc").addEventListener("click", () => {
+        update();
+        calcWin.classList.remove("hidden");
+      });
+      document.getElementById("calc-close").addEventListener("click", () => {
+        calcWin.classList.add("hidden");
+      });
+      document.getElementById("calc-buttons").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-ck]");
+        if (btn) handleCalcKey(btn.dataset.ck);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (calcWin.classList.contains("hidden")) return;
+        const tag = (document.activeElement?.tagName || "").toUpperCase();
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        if (/^[0-9]$/.test(e.key)) { e.preventDefault(); handleCalcKey(e.key); }
+        else if ([".", "+", "-", "*", "/", "%"].includes(e.key)) { e.preventDefault(); handleCalcKey(e.key); }
+        else if (e.key === "Enter" || e.key === "=") { e.preventDefault(); handleCalcKey("="); }
+        else if (e.key === "Backspace") { e.preventDefault(); handleCalcKey("BS"); }
+        else if (e.key === "Escape") { e.preventDefault(); calcWin.classList.add("hidden"); }
+        else if (e.key === "Delete") { e.preventDefault(); handleCalcKey("C"); }
       });
     }
 
@@ -7121,3 +7361,4 @@
   </nav>
 </body>
 </html>
+
