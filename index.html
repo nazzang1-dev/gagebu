@@ -530,7 +530,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v7.7</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v7.8</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -3538,10 +3538,11 @@
       if (selMajor) {
         const minors = getMinors(selMajor.id);
         rightHtml = `
-          <div style="flex:1; min-width:340px; border:1px solid var(--border); padding:10px; border-radius:4px; background:#f8fafc;">
-            <div class="subtabs" id="exp-minor-subtabs" style="margin-bottom:8px;">
+          <div id="exp-minor-panel" style="flex:1 1 340px; min-width:0; max-width:100%; border:1px solid var(--border); padding:10px; border-radius:4px; background:#f8fafc;">
+            <div class="subtabs" id="exp-minor-subtabs" style="margin-bottom:8px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
               <button class="subtab ${ui.expenseMinorTab === "list" ? "active" : ""}" data-emtab="list" type="button">[지출소항목 설정]</button>
               <button class="subtab ${ui.expenseMinorTab === "order" ? "active" : ""}" data-emtab="order" type="button">[지출소항목순서]</button>
+              <button type="button" id="exp-minor-close" class="btn-secondary" style="margin-left:auto; padding:3px 8px;">닫기(X)</button>
             </div>
             ${ui.expenseMinorTab === "list" ? `
               <form id="exp-minor-add-form" style="margin-bottom:8px;">
@@ -3612,7 +3613,7 @@
 
       box.innerHTML = `
         <div style="display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap;">
-          <div style="flex:1.15; min-width:440px;">
+          <div style="flex:1.15 1 440px; min-width:0; max-width:100%;">
             <form id="exp-major-add-form" style="margin-bottom:8px;">
               <table class="data-table" style="margin-top:0;">
                 <thead><tr><th style="text-align:center;">지출항목</th></tr></thead>
@@ -3690,7 +3691,14 @@
           ui.selectedMajorCatId = btn.dataset.id;
           ui.expenseMinorTab = "list";
           renderExpenseCats();
+          requestAnimationFrame(() => {
+            document.getElementById("exp-minor-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          });
         });
+      });
+      document.getElementById("exp-minor-close")?.addEventListener("click", () => {
+        ui.selectedMajorCatId = null;
+        renderExpenseCats();
       });
       document.getElementById("exp-major-sel-all").addEventListener("click", () => {
         box.querySelectorAll(".exp-major-chk").forEach((c) => { c.checked = true; });
