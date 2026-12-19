@@ -554,7 +554,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v8.7</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v8.8</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -3299,6 +3299,17 @@
             dbState.recurring_rules = dbState.recurring_rules.filter(
               (r) => !(r.type === delAcc.type && (r.to_account_id === delAcc.id || r.name === delAcc.name))
             );
+            if (delAcc.type === "loan") {
+              const intMajIds = new Set(
+                dbState.categories
+                  .filter((c) => c.kind === "expense" && !c.parent_id && (c.name === "대출이자" || c.name === "대출"))
+                  .map((c) => c.id)
+              );
+              const minorName = delAcc.name.endsWith("대출이자") ? delAcc.name : `${delAcc.name} 대출이자`;
+              dbState.categories = dbState.categories.filter(
+                (c) => !(c.kind === "expense" && intMajIds.has(c.parent_id) && c.name === minorName)
+              );
+            }
           }
           await saveState();
           renderCurrentView();
@@ -3326,6 +3337,18 @@
                 if (linkedRule) {
                   linkedRule.name = name;
                   linkedRule.to_account_id = a.id;
+                  if (t === "loan" && oldName !== name) {
+                    const intMajIds = new Set(
+                      dbState.categories
+                        .filter((c) => c.kind === "expense" && !c.parent_id && (c.name === "대출이자" || c.name === "대출"))
+                        .map((c) => c.id)
+                    );
+                    const oldMinor = oldName.endsWith("대출이자") ? oldName : `${oldName} 대출이자`;
+                    const newMinor = name.endsWith("대출이자") ? name : `${name} 대출이자`;
+                    const mc = dbState.categories.find((c) => c.kind === "expense" && intMajIds.has(c.parent_id) && c.name === oldMinor);
+                    if (mc) mc.name = newMinor;
+                    if (linkedRule.minor_category === oldMinor) linkedRule.minor_category = newMinor;
+                  }
                 }
               }
             }
