@@ -554,7 +554,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v8.3</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v8.7</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -3342,6 +3342,24 @@
               display_order: dbState.accounts.length + 1,
             });
             if (t === "savings" || t === "insurance" || t === "loan") {
+              let loanIntMajorName = null;
+              let loanIntMinorName = null;
+              if (t === "loan") {
+                let intMaj = dbState.categories.find((c) => c.kind === "expense" && !c.parent_id && (c.name === "대출이자" || c.name === "대출"));
+                if (!intMaj) {
+                  const maxOrder = dbState.categories.reduce((mx, c) => Math.max(mx, c.display_order || 0), 0);
+                  intMaj = { id: newId("cat_exp"), kind: "expense", parent_id: null, name: "대출이자", display_order: maxOrder + 1, is_placeholder: false };
+                  dbState.categories.push(intMaj);
+                }
+                const minorName = name.endsWith("대출이자") ? name : `${name} 대출이자`;
+                const hasMinor = dbState.categories.some((c) => c.kind === "expense" && c.parent_id === intMaj.id && c.name === minorName);
+                if (!hasMinor) {
+                  const maxOrder = dbState.categories.reduce((mx, c) => Math.max(mx, c.display_order || 0), 0);
+                  dbState.categories.push({ id: newId("cat_exp_sub"), kind: "expense", parent_id: intMaj.id, name: minorName, display_order: maxOrder + 1, is_placeholder: false });
+                }
+                loanIntMajorName = intMaj.name;
+                loanIntMinorName = minorName;
+              }
               const existsRule = dbState.recurring_rules.some(
                 (r) => r.type === t && (r.to_account_id === newAccId || r.name === name)
               );
@@ -3354,6 +3372,8 @@
                   default_amount: null,
                   from_account_id: null,
                   to_account_id: newAccId,
+                  major_category: loanIntMajorName,
+                  minor_category: loanIntMinorName,
                   payment_method: "bank",
                   starts_on: openingDate,
                   ends_on: null,
@@ -4287,11 +4307,12 @@
       );
       const activeAccs = dbState.accounts.filter((a) => a.active !== false);
       const activeCards = t === "insurance" ? dbState.cards.filter((c) => c.active !== false) : [];
-      const loanIntMajor = t === "loan"
-        ? dbState.categories.find((c) => c.kind === "expense" && !c.parent_id && c.name === "대출이자")
-        : null;
-      const loanIntMinors = loanIntMajor
-        ? dbState.categories.filter((c) => c.kind === "expense" && c.parent_id === loanIntMajor.id)
+      const loanIntMajors = t === "loan"
+        ? dbState.categories.filter((c) => c.kind === "expense" && !c.parent_id && (c.name === "대출이자" || c.name === "대출"))
+        : [];
+      const loanIntMajMap = Object.fromEntries(loanIntMajors.map((m) => [m.id, m.name]));
+      const loanIntMinors = loanIntMajors.length
+        ? dbState.categories.filter((c) => c.kind === "expense" && loanIntMajMap[c.parent_id])
           .sort((a, b) => (a.display_order || 9999) - (b.display_order || 9999))
         : [];
 
@@ -4311,9 +4332,10 @@
           : "";
         let intMinorCell = "";
         if (t === "loan") {
-          const curMinor = r.minor_category || "";
-          const minorOpts = '<option value="일반지출">일반지출</option>'
-            + loanIntMinors.map((mc) => `<option value="${mc.name}" ${mc.name === curMinor ? "selected" : ""}>${mc.name}</option>`).join("");
+          const autoCat = resolveLoanInterestCategory(r.name, r.to_account_id);
+          const curMinor = r.minor_category || autoCat.minor || "";
+          const minorOpts = '<option value="일반지출" data-major="대출이자">일반지출</option>'
+            + loanIntMinors.map((mc) => `<option value="${mc.name}" data-major="${loanIntMajMap[mc.parent_id] || "대출이자"}" ${mc.name === curMinor ? "selected" : ""}>${mc.name}</option>`).join("");
           intMinorCell = `<td><select class="rb-int-minor">${minorOpts}</select></td>`;
         }
         return `
@@ -4382,10 +4404,12 @@
           if (t === "loan") {
             const intAmt = parseMoney(tr.querySelector(".rb-interest")?.value || 0);
             const totalAmt = amt + intAmt;
+            const minSel = tr.querySelector(".rb-int-minor");
+            const selOpt = minSel ? minSel.options[minSel.selectedIndex] : null;
             r.principal_amount = amt;
             r.interest_amount = intAmt;
-            r.major_category = "대출이자";
-            r.minor_category = tr.querySelector(".rb-int-minor")?.value || "일반지출";
+            r.major_category = (selOpt && selOpt.dataset.major) || "대출이자";
+            r.minor_category = (minSel && minSel.value) || "일반지출";
             r.default_amount = totalAmt === 0 ? null : totalAmt;
           } else {
             r.default_amount = amt === 0 ? null : amt;
@@ -4585,7 +4609,37 @@
         maj = m[1].trim();
         if (!min) min = m[2].trim();
       }
+      if (maj && maj !== "대출이자" && maj.endsWith("대출이자")) {
+        const hasMajor = dbState.categories.some((c) => c.kind === "expense" && !c.parent_id && c.name === maj);
+        if (!hasMajor) {
+          if (!min || min === "일반지출") min = maj;
+          maj = "대출이자";
+        }
+      }
       return { maj: maj || "일반지출", min: min || "일반지출" };
+    }
+
+    function resolveLoanInterestCategory(loanName, toAccId) {
+      const normLoanKey = (s) => String(s || "").replace(/\s+/g, "").replace(/대출이자$/, "");
+      const rule = dbState.recurring_rules.find((r) => r.type === "loan" && ((toAccId && r.to_account_id === toAccId) || (loanName && r.name === loanName)));
+      if (rule && rule.minor_category && rule.minor_category !== "일반지출") {
+        return { major: rule.major_category || "대출이자", minor: rule.minor_category };
+      }
+      const intMajors = dbState.categories.filter((c) => c.kind === "expense" && !c.parent_id && (c.name === "대출이자" || c.name === "대출"));
+      const majMap = Object.fromEntries(intMajors.map((m) => [m.id, m.name]));
+      const minors = dbState.categories.filter((c) => c.kind === "expense" && majMap[c.parent_id]);
+      const lKey = normLoanKey(loanName);
+      if (lKey) {
+        const hit = minors.find((mc) => {
+          const mKey = normLoanKey(mc.name);
+          return mKey && (mKey.includes(lKey) || lKey.includes(mKey));
+        });
+        if (hit) return { major: majMap[hit.parent_id] || "대출이자", minor: hit.name };
+      }
+      return {
+        major: (rule && rule.major_category) || (intMajors[0] && intMajors[0].name) || "대출이자",
+        minor: (rule && rule.minor_category) || loanName || "일반지출",
+      };
     }
 
     function getStatItems(startDate, endDate, smode) {
@@ -4650,8 +4704,11 @@
             });
           }
           if (intAmt > 0) {
+            const intCat = tx.minor_category
+              ? { major: tx.major_category || "대출이자", minor: tx.minor_category }
+              : resolveLoanInterestCategory(toAcc || tx.memo, tx.to_account_id);
             items.push({
-              date: d, major: "대출이자", minor: tx.minor_category || toAcc || tx.memo || "대출이자",
+              date: d, major: intCat.major, minor: intCat.minor,
               source: fromAcc, memo: tx.memo ? `${tx.memo} 이자` : "대출이자", amount: intAmt, kind: "bank",
             });
           }
@@ -4825,7 +4882,12 @@
           const prinAmt = tx.principal_amount != null ? Number(tx.principal_amount) : Math.max(0, amt - Number(tx.interest_amount || 0));
           const intAmt = !tx.interest_included_in_expense ? Number(tx.interest_amount || 0) : 0;
           if (prinAmt > 0) addExpRow("대출상환", "", "bank", prinAmt);
-          if (intAmt > 0) addExpRow("대출이자", tx.minor_category || tx.to_account_raw || "", "bank", intAmt);
+          if (intAmt > 0) {
+            const intCat = tx.minor_category
+              ? { major: tx.major_category || "대출이자", minor: tx.minor_category }
+              : resolveLoanInterestCategory(tx.to_account_raw || tx.memo, tx.to_account_id);
+            addExpRow(intCat.major, intCat.minor, "bank", intAmt);
+          }
         }
       }
 
@@ -5943,12 +6005,13 @@
             resolvedToAccId = null;
           }
         }
+        const loanIntCat = (isLoan && interest > 0) ? resolveLoanInterestCategory(accMap[resolvedToAccId] || f.memo.value, resolvedToAccId) : null;
         const payload = {
           date: f.date.value, type: txType, amount,
           fee: txType === "계좌이체" ? transferFee : null,
           principal_amount: principal, interest_amount: interest,
-          major_category: isExpenseCat ? (f.major_category.value || "일반지출") : (isIncome ? (document.getElementById("tx-income-cat").value || "일반수입") : null),
-          minor_category: isExpenseCat ? (f.minor_category.value || "일반지출") : null,
+          major_category: isExpenseCat ? (f.major_category.value || "일반지출") : (isIncome ? (document.getElementById("tx-income-cat").value || "일반수입") : (loanIntCat ? loanIntCat.major : null)),
+          minor_category: isExpenseCat ? (f.minor_category.value || "일반지출") : (loanIntCat ? loanIntCat.minor : null),
           installment_months: isCard ? Math.max(1, Number(f.installment_months.value || 1)) : 1,
           card_use_kind: cardUseKind,
           from_account_id: isCard ? null : (f.from_account_id.value || null),
@@ -6421,10 +6484,11 @@
               }
               if (intInput > 0) {
                 intTxId = newId("tx");
+                const autoIntCat = resolveLoanInterestCategory(rule.name, rule.to_account_id);
                 dbState.transactions.push({
                   id: intTxId, date: dt, type: "지출작성", amount: intInput,
-                  major_category: rule.major_category || "대출이자",
-                  minor_category: rule.minor_category || "일반지출",
+                  major_category: rule.major_category || autoIntCat.major || "대출이자",
+                  minor_category: (rule.minor_category && rule.minor_category !== "일반지출") ? rule.minor_category : autoIntCat.minor,
                   from_account_id: accId, account_raw: accMap[accId] || null,
                   to_account_id: null,
                   memo: `${rule.name || "대출"} 이자`,
