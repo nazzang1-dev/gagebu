@@ -715,7 +715,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>쉽고 편한 내맘대로 전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v9.24</span></h1>
+    <h1>쉽고 편한 내맘대로 전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v9.25</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 가계부 사용방법</button>
@@ -7105,6 +7105,37 @@
       });
     }
 
+
+    const APP_VERSION = "v9.25";
+    const WHATS_NEW_STORAGE_KEY = "ggb_last_seen_version";
+    const WHATS_NEW_NOTES = [
+      "<strong>프리미엄 네이비 · 슬레이트 디자인</strong>: 눈이 편한 저채도 색상과 달력 오늘/선택일/예정/완료 구분 강화",
+      "<strong>드래그 순서 변경</strong>: 통장·카드·수입/지출 항목 순서를 마우스/터치(⋮⋮)로 끌어다 놓으면 자동 저장",
+      "<strong>편의 기능 개선</strong>: 드래그 이동 플로팅 계산기(키보드 지원), 체크카드 선택 시 사용기간·결제일 자동 숨김",
+      "<strong>안내 및 복원 보강</strong>: 백업 복원 완료 팝업, 가계부 데이터 초기화·이용대금명세서 사용기간·상세 사용방법 안내 추가",
+    ];
+    function showWhatsNewIfUpdated() {
+      if (document.body.classList.contains("app-locked")) return;
+      try {
+        if (localStorage.getItem(WHATS_NEW_STORAGE_KEY) === APP_VERSION) return;
+      } catch {}
+      const modal = document.getElementById("whatsnew-modal");
+      const verEl = document.getElementById("whatsnew-ver");
+      const listEl = document.getElementById("whatsnew-list");
+      if (!modal || !listEl) return;
+      if (verEl) verEl.textContent = APP_VERSION;
+      listEl.innerHTML = WHATS_NEW_NOTES.map((item) => `<li>${item}</li>`).join("");
+      const closeModal = () => {
+        try { localStorage.setItem(WHATS_NEW_STORAGE_KEY, APP_VERSION); } catch {}
+        modal.classList.add("hidden");
+      };
+      const okBtn = document.getElementById("whatsnew-ok-btn");
+      const xBtn = document.getElementById("whatsnew-close-x");
+      if (okBtn) okBtn.onclick = closeModal;
+      if (xBtn) xBtn.onclick = closeModal;
+      modal.classList.remove("hidden");
+    }
+
     const LOCK_STORAGE_KEY = "ggb_public_lock_hash";
 
     async function sha256Hex(str) {
@@ -7149,6 +7180,8 @@
         document.getElementById("lock-unlock-input").value = "";
         document.getElementById("lock-unlock-msg").textContent = "";
         setTimeout(() => document.getElementById("lock-unlock-input").focus(), 30);
+      } else {
+        setTimeout(() => showWhatsNewIfUpdated(), 50);
       }
     }
 
@@ -7290,6 +7323,7 @@
       setupLockEvents();
       updateLockUiStatus();
       renderCurrentView();
+      showWhatsNewIfUpdated();
       // Mobile bottom nav & drawer handlers
       const sidebarEl = document.querySelector(".sidebar");
       const drawerBackdrop = document.getElementById("mobile-drawer-backdrop");
@@ -7330,6 +7364,12 @@
         });
       });
       if ("serviceWorker" in navigator && (location.protocol === "https:" || location.protocol === "http:")) {
+        let __swReloading = false;
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (__swReloading) return;
+          __swReloading = true;
+          location.reload();
+        });
         navigator.serviceWorker.register("./sw.js").catch(() => {});
       }
       (function checkAndroidNonChrome() {
@@ -7359,6 +7399,21 @@
     <button type="button" class="mnav-btn" data-mnav="accounts-plan"><span class="mnav-ico">🏦</span><span>준비금액</span></button>
     <button type="button" class="mnav-btn" data-mnav="menu"><span class="mnav-ico">☰</span><span>전체메뉴</span></button>
   </nav>
+
+  <!-- 업데이트 안내 팝업 -->
+  <div id="whatsnew-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="업데이트 안내">
+    <div class="modal-content" style="width:min(480px, 94vw);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--border);">
+        <h3 style="margin:0; font-size:16px; color:var(--header-blue);">🎉 업데이트 안내 (<span id="whatsnew-ver">v9.25</span>)</h3>
+        <button type="button" id="whatsnew-close-x" class="btn-secondary" style="padding:2px 8px;">X</button>
+      </div>
+      <p class="muted" style="margin:0 0 10px;">쉽고 편한 내맘대로 전문가계부가 최신 버전으로 업데이트되었습니다.</p>
+      <ul id="whatsnew-list" style="margin:0 0 14px; padding-left:18px; line-height:1.65; font-size:13px; color:var(--text);"></ul>
+      <div style="display:flex; justify-content:flex-end;">
+        <button type="button" id="whatsnew-ok-btn" class="btn-primary" style="padding:7px 18px;">확인</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
 
