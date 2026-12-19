@@ -530,7 +530,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v7.8</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v7.9</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -4179,6 +4179,13 @@
       );
       const activeAccs = dbState.accounts.filter((a) => a.active !== false);
       const activeCards = t === "insurance" ? dbState.cards.filter((c) => c.active !== false) : [];
+      const loanIntMajor = t === "loan"
+        ? dbState.categories.find((c) => c.kind === "expense" && !c.parent_id && c.name === "대출이자")
+        : null;
+      const loanIntMinors = loanIntMajor
+        ? dbState.categories.filter((c) => c.kind === "expense" && c.parent_id === loanIntMajor.id)
+          .sort((a, b) => (a.display_order || 9999) - (b.display_order || 9999))
+        : [];
 
       const rowsHtml = items.map((r, idx) => {
         const accOpts = '<option value="">선 택</option>'
@@ -4194,6 +4201,13 @@
         const intCell = t === "loan"
           ? `<td class="num"><input type="text" inputmode="numeric" class="rb-interest money-input" value="${fmtMoneyVal(r.interest_amount ?? 0)}" style="width:90px; text-align:right;" /></td>`
           : "";
+        let intMinorCell = "";
+        if (t === "loan") {
+          const curMinor = r.minor_category || "";
+          const minorOpts = '<option value="일반지출">일반지출</option>'
+            + loanIntMinors.map((mc) => `<option value="${mc.name}" ${mc.name === curMinor ? "selected" : ""}>${mc.name}</option>`).join("");
+          intMinorCell = `<td><select class="rb-int-minor">${minorOpts}</select></td>`;
+        }
         return `
           <tr data-rule-id="${r.id}">
             <td style="text-align:center;">${idx + 1}</td>
@@ -4203,6 +4217,7 @@
             <td><select class="rb-day">${dayOpts}</select></td>
             <td class="num"><input type="text" inputmode="numeric" class="rb-amt money-input" value="${amtStr}" style="width:100px; text-align:right;" /></td>
             ${intCell}
+            ${intMinorCell}
             <td><input type="date" class="rb-start" value="${r.starts_on || ""}" /></td>
             <td>
               <select class="rb-active">
@@ -4213,8 +4228,8 @@
           </tr>`;
       }).join("");
 
-      const intTh = t === "loan" ? '<th class="num">대출이자</th>' : "";
-      const colSpanCnt = t === "loan" ? 9 : 8;
+      const intTh = t === "loan" ? '<th class="num">대출이자</th><th>이자소항목</th>' : "";
+      const colSpanCnt = t === "loan" ? 10 : 8;
       const loanNote = t === "loan"
         ? `<div style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">
             월상환액은 대출원금에서 공제되며, 대출이자는 대출원금 변동 없이 지출원 계좌에서만 출금됩니다.<br/>
@@ -4261,6 +4276,8 @@
             const totalAmt = amt + intAmt;
             r.principal_amount = amt;
             r.interest_amount = intAmt;
+            r.major_category = "대출이자";
+            r.minor_category = tr.querySelector(".rb-int-minor")?.value || "일반지출";
             r.default_amount = totalAmt === 0 ? null : totalAmt;
           } else {
             r.default_amount = amt === 0 ? null : amt;
@@ -6025,20 +6042,74 @@
         if (occ.status === "paid") {
           occ.paid_amount = newAmt;
           const rule = dbState.recurring_rules.find((r) => r.id === occ.rule_id) || {};
-          let linkedTx = occ.tx_id ? dbState.transactions.find((t) => t.id === occ.tx_id) : null;
-          if (!linkedTx && rule.name) {
-            linkedTx = findMatchingFixedTxs(rule, occ.month || dueDate.slice(0, 7))[0] || null;
-          }
-          if (linkedTx) {
-            linkedTx.date = newDate;
-            linkedTx.from_account_id = newAccId;
-            linkedTx.account_raw = accMap[newAccId] || null;
-            linkedTx.amount = newAmt;
-            if (linkedTx.type === "대출상환") {
-              linkedTx.principal_amount = isLoan ? newPrin : Math.max(0, newAmt - Number(linkedTx.interest_amount || 0));
-              if (isLoan) linkedTx.interest_amount = newInt;
+          if (isLoan) {
+            let prinTx = occ.tx_id ? dbState.transactions.find((t) => t.id === occ.tx_id && t.type === "대출상환") : null;
+            let intTx = occ.interest_tx_id
+              ? dbState.transactions.find((t) => t.id === occ.interest_tx_id)
+              : dbState.transactions.find((t) => t.linked_occ_id === occ.id && t.type === "지출작성");
+            if (newPrin > 0) {
+              if (prinTx) {
+                prinTx.date = newDate;
+                prinTx.from_account_id = newAccId;
+                prinTx.account_raw = accMap[newAccId] || null;
+                prinTx.amount = newPrin;
+                prinTx.principal_amount = newPrin;
+                prinTx.interest_amount = 0;
+                prinTx.interest_included_in_expense = true;
+              } else {
+                const newPrinId = newId("tx");
+                dbState.transactions.push({
+                  id: newPrinId, date: newDate, type: "대출상환", amount: newPrin,
+                  principal_amount: newPrin, interest_amount: 0, interest_included_in_expense: true,
+                  major_category: null, minor_category: null,
+                  from_account_id: newAccId, account_raw: accMap[newAccId] || null,
+                  to_account_id: rule.to_account_id || null, memo: rule.name || "대출상환", linked_occ_id: occ.id,
+                });
+                occ.tx_id = newPrinId;
+              }
+            } else if (prinTx) {
+              dbState.transactions = dbState.transactions.filter((t) => t.id !== prinTx.id);
+              occ.tx_id = null;
             }
-            occ.tx_id = linkedTx.id;
+            if (newInt > 0) {
+              if (intTx) {
+                intTx.date = newDate;
+                intTx.from_account_id = newAccId;
+                intTx.account_raw = accMap[newAccId] || null;
+                intTx.amount = newInt;
+                intTx.major_category = rule.major_category || "대출이자";
+                intTx.minor_category = rule.minor_category || "일반지출";
+              } else {
+                const newIntId = newId("tx");
+                dbState.transactions.push({
+                  id: newIntId, date: newDate, type: "지출작성", amount: newInt,
+                  major_category: rule.major_category || "대출이자",
+                  minor_category: rule.minor_category || "일반지출",
+                  from_account_id: newAccId, account_raw: accMap[newAccId] || null,
+                  to_account_id: null, memo: `${rule.name || "대출"} 이자`, linked_occ_id: occ.id,
+                });
+                occ.interest_tx_id = newIntId;
+                if (!occ.tx_id) occ.tx_id = newIntId;
+              }
+            } else if (intTx) {
+              dbState.transactions = dbState.transactions.filter((t) => t.id !== intTx.id);
+              occ.interest_tx_id = null;
+            }
+          } else {
+            let linkedTx = occ.tx_id ? dbState.transactions.find((t) => t.id === occ.tx_id) : null;
+            if (!linkedTx && rule.name) {
+              linkedTx = findMatchingFixedTxs(rule, occ.month || dueDate.slice(0, 7))[0] || null;
+            }
+            if (linkedTx) {
+              linkedTx.date = newDate;
+              linkedTx.from_account_id = newAccId;
+              linkedTx.account_raw = accMap[newAccId] || null;
+              linkedTx.amount = newAmt;
+              if (linkedTx.type === "대출상환") {
+                linkedTx.principal_amount = Math.max(0, newAmt - Number(linkedTx.interest_amount || 0));
+              }
+              occ.tx_id = linkedTx.id;
+            }
           }
         }
         occ.updated_at = new Date().toISOString();
@@ -6061,10 +6132,14 @@
         if (linkedTx) {
           dbState.transactions = dbState.transactions.filter((t) => t.id !== linkedTx.id);
         }
+        dbState.transactions = dbState.transactions.filter((t) => t.id !== occ.interest_tx_id && t.linked_occ_id !== occ.id);
         occ.status = "planned";
         occ.paid_amount = null;
         occ.paid_date = null;
         occ.tx_id = null;
+        occ.interest_tx_id = null;
+        occ.override_principal = null;
+        occ.override_interest = null;
         occ.override_account_id = null;
         occ.expected_amount = rule.default_amount ?? null;
         occ.updated_at = new Date().toISOString();
@@ -6182,23 +6257,54 @@
             else if (rule.type === "insurance") txType = "보험납입";
             else if (rule.type === "loan") txType = "대출상환";
 
-            const cats = txType === "지출작성" ? resolveRuleCategories(rule) : { major: null, minor: null };
-            const loanInt = txType === "대출상환" ? (isLoan ? intInput : Number(rule.interest_amount || 0)) : null;
-            const loanPrin = txType === "대출상환"
-              ? (isLoan ? prinInput : Math.max(0, amt - loanInt))
-              : null;
-            dbState.transactions.push({
-              id: txId, date: dt, type: txType, amount: amt,
-              principal_amount: loanPrin,
-              interest_amount: loanInt,
-              major_category: cats.major,
-              minor_category: cats.minor,
-              from_account_id: accId, account_raw: accMap[accId] || null,
-              to_account_id: rule.to_account_id || null,
-              memo: rule.name || "고정지출",
-            });
+            if (txType === "대출상환") {
+              let mainTxId = null;
+              let intTxId = null;
+              if (prinInput > 0) {
+                mainTxId = txId;
+                dbState.transactions.push({
+                  id: mainTxId, date: dt, type: "대출상환", amount: prinInput,
+                  principal_amount: prinInput,
+                  interest_amount: 0,
+                  interest_included_in_expense: true,
+                  major_category: null,
+                  minor_category: null,
+                  from_account_id: accId, account_raw: accMap[accId] || null,
+                  to_account_id: rule.to_account_id || null,
+                  memo: rule.name || "대출상환",
+                  linked_occ_id: occ.id,
+                });
+              }
+              if (intInput > 0) {
+                intTxId = newId("tx");
+                dbState.transactions.push({
+                  id: intTxId, date: dt, type: "지출작성", amount: intInput,
+                  major_category: rule.major_category || "대출이자",
+                  minor_category: rule.minor_category || "일반지출",
+                  from_account_id: accId, account_raw: accMap[accId] || null,
+                  to_account_id: null,
+                  memo: `${rule.name || "대출"} 이자`,
+                  linked_occ_id: occ.id,
+                });
+              }
+              occ.tx_id = mainTxId || intTxId;
+              occ.interest_tx_id = intTxId;
+            } else {
+              const cats = txType === "지출작성" ? resolveRuleCategories(rule) : { major: null, minor: null };
+              dbState.transactions.push({
+                id: txId, date: dt, type: txType, amount: amt,
+                principal_amount: null,
+                interest_amount: null,
+                major_category: cats.major,
+                minor_category: cats.minor,
+                from_account_id: accId, account_raw: accMap[accId] || null,
+                to_account_id: rule.to_account_id || null,
+                memo: rule.name || "고정지출",
+              });
+              occ.tx_id = txId;
+            }
           }
-          occ.tx_id = txId;
+          if (rule.type === "fixed_income" || cardObj) occ.tx_id = txId;
           occ.status = "paid";
           occ.expected_amount = amt;
           occ.paid_amount = amt;
