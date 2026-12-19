@@ -198,6 +198,30 @@
       cursor: pointer; text-align: left; background: transparent; border: 0;
     }
     .cal-mode-amt.income { color: var(--blue); }
+    .cal-hover-tooltip {
+      position: fixed;
+      z-index: 9999;
+      background: #fef9c3;
+      color: #1e293b;
+      border: 1px solid #64748b;
+      border-radius: 6px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      max-width: 320px;
+      pointer-events: none;
+      word-break: keep-all;
+    }
+    .cal-hover-tooltip-title {
+      font-weight: 700;
+      padding-bottom: 4px;
+      margin-bottom: 4px;
+      border-bottom: 1px dashed #94a3b8;
+    }
+    .cal-hover-tooltip-row {
+      margin: 2px 0;
+    }
     .mode-banner {
       display: flex; justify-content: space-between; align-items: center; gap: 12px;
       background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;
@@ -530,7 +554,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v7.9</span></h1>
+    <h1>전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v8.1</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 전문가계부 사용방법</button>
@@ -2057,20 +2081,29 @@
       });
       toggleLoanFields(targetType);
       renderEntryDayList(dateVal, targetType);
+      const _tipEl = document.getElementById("cal-hover-tooltip");
+      if (_tipEl) _tipEl.classList.add("hidden");
       document.getElementById("entry-modal").classList.remove("hidden");
     }
 
     function renderEntryDayList(dateVal, txType) {
       const items = dbState.transactions.filter((t) => t.date === dateVal && t.type === txType);
       const total = items.reduce((s, t) => s + Number(t.amount || 0), 0);
-      document.getElementById("entry-day-list-title").textContent = `:+: ${dateVal} ${txType} 내역 (합계: ${fmtKrw(total)}) :+:`;
-      const isTransfer = ["계좌이체", "적금납입", "보험납입", "대출상환"].includes(txType);
       const showTransferFee = txType === "계좌이체";
+      const showLoanCols = txType === "대출상환";
+      if (showLoanCols) {
+        const prinSum = items.reduce((s, t) => s + Number(t.principal_amount ?? Math.max(0, Number(t.amount || 0) - Number(t.interest_amount || 0))), 0);
+        const intSum = items.reduce((s, t) => s + Number(t.interest_amount || 0), 0);
+        document.getElementById("entry-day-list-title").textContent = `:+: ${dateVal} ${txType} 내역 (합계: ${fmtKrw(total)} · 월상환액 ${fmtKrw(prinSum)} / 대출이자 ${fmtKrw(intSum)}) :+:`;
+      } else {
+        document.getElementById("entry-day-list-title").textContent = `:+: ${dateVal} ${txType} 내역 (합계: ${fmtKrw(total)}) :+:`;
+      }
+      const isTransfer = ["계좌이체", "적금납입", "보험납입", "대출상환"].includes(txType);
       const accMap = Object.fromEntries(dbState.accounts.map((a) => [a.id, a.name]));
       const thead = document.getElementById("entry-day-thead");
       if (thead) {
         thead.innerHTML = isTransfer
-          ? `<tr><th>날짜</th><th>출금계좌(-)</th><th>입금계좌(+)</th><th>사용내용</th><th class="num">금액</th>${showTransferFee ? '<th class="num">수수료</th>' : ""}<th>수정/삭제</th></tr>`
+          ? `<tr><th>날짜</th><th>출금계좌(-)</th><th>입금계좌(+)</th><th>사용내용</th>${showLoanCols ? '<th class="num">월상환액</th><th class="num">대출이자</th>' : `<th class="num">금액</th>${showTransferFee ? '<th class="num">수수료</th>' : ""}`}<th>수정/삭제</th></tr>`
           : '<tr><th>날짜</th><th>유형</th><th>계좌/카드</th><th>대항목</th><th>소항목</th><th>내용</th><th class="num">금액</th><th>수정/삭제</th></tr>';
       }
       const tbody = document.getElementById("entry-day-tbody");
@@ -2080,14 +2113,20 @@
         const contentText = [t.counterparty, t.memo].filter(Boolean).join(" · ") || "-";
         const actionBtns = `<button type="button" class="btn-lime btn-edit-tx" data-id="${t.id}">수정</button> <button type="button" class="btn-secondary btn-del-tx" data-id="${t.id}">삭제</button>`;
         if (isTransfer) {
+          const amountCells = showLoanCols
+            ? (() => {
+              const prinAmt = t.principal_amount != null ? Number(t.principal_amount) : Math.max(0, Number(t.amount || 0) - Number(t.interest_amount || 0));
+              const intAmt = Number(t.interest_amount || 0);
+              return `<td class="num">${fmtKrw(prinAmt)}</td><td class="num">${fmtKrw(intAmt)}</td>`;
+            })()
+            : `<td class="num">${fmtKrw(t.amount)}</td>${showTransferFee ? `<td class="num">${fmtKrw(t.fee || 0)}</td>` : ""}`;
           return `
             <tr>
               <td>${t.date}</td>
               <td>${fromAcc}</td>
               <td>${toAcc}</td>
               <td>${contentText}</td>
-              <td class="num">${fmtKrw(t.amount)}</td>
-              ${showTransferFee ? `<td class="num">${fmtKrw(t.fee || 0)}</td>` : ""}
+              ${amountCells}
               <td style="white-space:nowrap;">${actionBtns}</td>
             </tr>`;
         }
@@ -2105,7 +2144,7 @@
             <td class="num">${fmtKrw(t.amount)}</td>
             <td style="white-space:nowrap;">${actionBtns}</td>
           </tr>`;
-      }).join("") || `<tr><td colspan="${isTransfer ? (showTransferFee ? 7 : 6) : 8}" style="text-align:center;">등록된 내역이 없습니다.</td></tr>`;
+      }).join("") || `<tr><td colspan="${isTransfer ? ((showTransferFee || showLoanCols) ? 7 : 6) : 8}" style="text-align:center;">등록된 내역이 없습니다.</td></tr>`;
       tbody.querySelectorAll(".btn-edit-tx").forEach((btn) => {
         btn.addEventListener("click", () => {
           const tx = dbState.transactions.find((x) => x.id === btn.dataset.id);
@@ -2277,13 +2316,30 @@
       for (const occ of occurrences) (byDate[occ.due_date] ||= []).push(occ);
 
       const modeDailyTotals = {};
+      const modeDailyTxs = {};
       if (ui.calendarMode !== "main") {
         for (const tx of dbState.transactions) {
           if ((tx.date || "").startsWith(ui.month) && tx.type === ui.calendarMode) {
             modeDailyTotals[tx.date] = (modeDailyTotals[tx.date] || 0) + Number(tx.amount || 0);
+            (modeDailyTxs[tx.date] ||= []).push(tx);
           }
         }
       }
+      const getCalHoverTip = () => {
+        let tip = document.getElementById("cal-hover-tooltip");
+        if (!tip) {
+          tip = document.createElement("div");
+          tip.id = "cal-hover-tooltip";
+          tip.className = "cal-hover-tooltip hidden";
+          document.body.appendChild(tip);
+        }
+        return tip;
+      };
+      const hideCalHoverTip = () => {
+        const tip = document.getElementById("cal-hover-tooltip");
+        if (tip) tip.classList.add("hidden");
+      };
+      hideCalHoverTip();
 
       const _td = new Date();
       const todayIso = `${_td.getFullYear()}-${String(_td.getMonth() + 1).padStart(2, "0")}-${String(_td.getDate()).padStart(2, "0")}`;
@@ -2363,6 +2419,58 @@
           const amtBtn = document.createElement("div");
           amtBtn.className = ui.calendarMode === "수입작성" ? "cal-mode-amt income" : "cal-mode-amt";
           amtBtn.textContent = modeDailyTotals[iso].toLocaleString("ko-KR");
+          const dayItems = modeDailyTxs[iso] || [];
+          const escTip = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+          const modeLabelMap = {
+            "수입작성": "수입내용",
+            "지출작성": "지출내용",
+            "카드사용": "카드사용내역",
+            "계좌이체": "계좌이체내역",
+            "적금납입": "적금납입내역",
+            "보험납입": "보험납입내역",
+            "대출상환": "대출상환내역",
+          };
+          const accNameMap = Object.fromEntries(dbState.accounts.map((a) => [a.id, a.name]));
+          const cardNameMap = Object.fromEntries(dbState.cards.map((c) => [c.id, c.name]));
+          const positionTip = (e, tip) => {
+            const pad = 10;
+            const rect = tip.getBoundingClientRect();
+            let left = e.clientX + 12;
+            let top = e.clientY + 12;
+            if (left + rect.width + pad > window.innerWidth) left = Math.max(pad, e.clientX - rect.width - 12);
+            if (top + rect.height + pad > window.innerHeight) top = Math.max(pad, e.clientY - rect.height - 12);
+            tip.style.left = `${left}px`;
+            tip.style.top = `${top}px`;
+          };
+          amtBtn.addEventListener("mouseenter", (e) => {
+            if (!dayItems.length) return;
+            const tip = getCalHoverTip();
+            const rowsHtml = dayItems.map((tx) => {
+              const title = [tx.memo, tx.counterparty].filter(Boolean).join(" · ") || tx.major_category || ui.calendarMode;
+              let src = "";
+              if (tx.type === "카드사용") {
+                src = cardNameMap[tx.card_id] || tx.card_raw || "";
+              } else if (["계좌이체", "적금납입", "보험납입", "대출상환"].includes(tx.type)) {
+                const fAcc = accNameMap[tx.from_account_id] || tx.account_raw || "";
+                const tAcc = accNameMap[tx.to_account_id] || tx.to_account_raw || "";
+                src = tAcc ? `${fAcc}→${tAcc}` : fAcc;
+              } else if (tx.type === "수입작성") {
+                src = accNameMap[tx.to_account_id] || tx.account_raw || "";
+              } else {
+                src = accNameMap[tx.from_account_id] || tx.account_raw || "";
+              }
+              const amtTxt = Number(tx.amount || 0).toLocaleString("ko-KR");
+              return `<div class="cal-hover-tooltip-row">${escTip(title)}${src ? ` [${escTip(src)}]` : ""} : <strong>${amtTxt}</strong></div>`;
+            }).join("");
+            tip.innerHTML = `<div class="cal-hover-tooltip-title">${iso} ${modeLabelMap[ui.calendarMode] || ui.calendarMode}</div>${rowsHtml}`;
+            tip.classList.remove("hidden");
+            positionTip(e, tip);
+          });
+          amtBtn.addEventListener("mousemove", (e) => {
+            const tip = document.getElementById("cal-hover-tooltip");
+            if (tip && !tip.classList.contains("hidden")) positionTip(e, tip);
+          });
+          amtBtn.addEventListener("mouseleave", hideCalHoverTip);
           cell.appendChild(amtBtn);
         }
 
@@ -4521,7 +4629,7 @@
             source: accMap[tx.from_account_id] || tx.account_raw || "-",
             memo: tx.memo || "-", amount: amt, kind: "bank",
           });
-        } else if (tp === "적금납입" || tp === "보험납입" || tp === "대출상환") {
+        } else if (tp === "적금납입" || tp === "보험납입") {
           const fromAcc = accMap[tx.from_account_id] || tx.account_raw || "-";
           const toAcc = accMap[tx.to_account_id] || tx.to_account_raw || "";
           items.push({
@@ -4529,6 +4637,24 @@
             source: toAcc ? `${fromAcc} ->${toAcc}` : fromAcc,
             memo: tx.memo || tp, amount: amt, kind: "bank",
           });
+        } else if (tp === "대출상환") {
+          const fromAcc = accMap[tx.from_account_id] || tx.account_raw || "-";
+          const toAcc = accMap[tx.to_account_id] || tx.to_account_raw || "";
+          const srcLabel = toAcc ? `${fromAcc} ->${toAcc}` : fromAcc;
+          const prinAmt = tx.principal_amount != null ? Number(tx.principal_amount) : Math.max(0, amt - Number(tx.interest_amount || 0));
+          const intAmt = !tx.interest_included_in_expense ? Number(tx.interest_amount || 0) : 0;
+          if (prinAmt > 0) {
+            items.push({
+              date: d, major: "대출상환", minor: toAcc || "대출상환",
+              source: srcLabel, memo: tx.memo || "대출상환", amount: prinAmt, kind: "bank",
+            });
+          }
+          if (intAmt > 0) {
+            items.push({
+              date: d, major: "대출이자", minor: tx.minor_category || toAcc || tx.memo || "대출이자",
+              source: fromAcc, memo: tx.memo ? `${tx.memo} 이자` : "대출이자", amount: intAmt, kind: "bank",
+            });
+          }
         } else if (tp === "카드사용" && smode === "total1") {
           const { maj, min } = parseStatCat(tx);
           const cardNm = cardMap[tx.card_id] || tx.card_raw || "카드";
@@ -4693,8 +4819,13 @@
           addExpRow(maj, min, "card", amt);
         } else if (tx.type === "카드결제") {
           addExpRow("카드결제액", "", "bank", amt);
-        } else if (tx.type === "대출상환" || tx.type === "적금납입" || tx.type === "보험납입") {
+        } else if (tx.type === "적금납입" || tx.type === "보험납입") {
           addExpRow(tx.type, "", "bank", amt);
+        } else if (tx.type === "대출상환") {
+          const prinAmt = tx.principal_amount != null ? Number(tx.principal_amount) : Math.max(0, amt - Number(tx.interest_amount || 0));
+          const intAmt = !tx.interest_included_in_expense ? Number(tx.interest_amount || 0) : 0;
+          if (prinAmt > 0) addExpRow("대출상환", "", "bank", prinAmt);
+          if (intAmt > 0) addExpRow("대출이자", tx.minor_category || tx.to_account_raw || "", "bank", intAmt);
         }
       }
 
