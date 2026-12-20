@@ -594,11 +594,20 @@
     }
     .memo-suggest-item {
       padding: 6px 10px; cursor: pointer; font-size: 12px;
-      display: flex; justify-content: space-between; gap: 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
       border-bottom: 1px solid #f1f5f9;
     }
     .memo-suggest-item:last-child { border-bottom: 0; }
     .memo-suggest-item:hover, .memo-suggest-item.active { background: var(--accent-soft); color: var(--header-blue); font-weight: 700; }
+    .memo-hide-btn {
+      border: 0; background: transparent; color: #94a3b8; cursor: pointer;
+      font-size: 13px; line-height: 1; padding: 2px 5px; border-radius: 4px;
+    }
+    .memo-hide-btn:hover { background: #fee2e2; color: #dc2626; }
+    .memo-suggest-footer {
+      padding: 5px 10px; font-size: 11px; color: #64748b; background: #f8fafc;
+      border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;
+    }
     /* === Mobile Responsive Enhancements === */
     #mobile-bottom-nav { display: none; }
     #mobile-drawer-backdrop {
@@ -717,7 +726,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>내맘대로 전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v9.27</span></h1>
+    <h1>내맘대로 전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v9.28</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 가계부 사용방법</button>
@@ -5675,11 +5684,12 @@
 
       const getSuggestions = (query) => {
         const curType = document.getElementById("tx-type-input").value || "지출작성";
+        const hiddenSet = new Set(dbState.hidden_memo_suggestions || []);
         const q = query.trim().toLowerCase();
         const stats = new Map();
         for (const tx of dbState.transactions) {
           const m = (tx.memo || "").trim();
-          if (!m || m === "-") continue;
+          if (!m || m === "-" || hiddenSet.has(m)) continue;
           const score = matchQuery(m, q);
           if (!score) continue;
           const prev = stats.get(m) || { count: 0, sameType: 0, lastDate: "", score };
@@ -5701,23 +5711,54 @@
           return;
         }
         const items = getSuggestions(inp.value);
+        const hiddenCount = (dbState.hidden_memo_suggestions || []).length;
         activeIdx = -1;
-        if (items.length === 0) {
+        if (items.length === 0 && hiddenCount === 0) {
           listEl.classList.add("hidden");
           listEl.innerHTML = "";
           return;
         }
-        listEl.innerHTML = items.map((it, idx) =>
-          `<div class="memo-suggest-item" data-idx="${idx}" data-val="${it.text.replace(/"/g, "&quot;")}"><span>${it.text}</span><span class="muted">${it.count}회</span></div>`
-        ).join("");
+        const rowsHtml = items.map((it, idx) => {
+          const esc = it.text.replace(/"/g, "&quot;");
+          return `<div class="memo-suggest-item" data-idx="${idx}" data-val="${esc}"><span>${it.text}</span><span style="display:flex; align-items:center; gap:6px;"><span class="muted">${it.count}회</span><button type="button" class="memo-hide-btn" data-hide="${esc}" title="자동완성에서 숨기기">×</button></span></div>`;
+        }).join("") || '<div style="padding:8px 10px; font-size:12px;" class="muted">표시할 자동완성 항목이 없습니다.</div>';
+        const footerHtml = hiddenCount > 0
+          ? `<div class="memo-suggest-footer"><span>숨긴 단어 ${hiddenCount}개</span><button type="button" id="memo-restore-hidden" class="btn-secondary" style="padding:1px 6px; font-size:11px;">모두 복원</button></div>`
+          : "";
+        listEl.innerHTML = rowsHtml + footerHtml;
         listEl.classList.remove("hidden");
         listEl.querySelectorAll(".memo-suggest-item").forEach((el) => {
           el.addEventListener("mousedown", (e) => {
+            if (e.target.closest(".memo-hide-btn")) return;
             e.preventDefault();
             inp.value = el.dataset.val;
             listEl.classList.add("hidden");
           });
         });
+        listEl.querySelectorAll(".memo-hide-btn").forEach((btn) => {
+          btn.addEventListener("mousedown", async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const val = btn.dataset.hide;
+            dbState.hidden_memo_suggestions ||= [];
+            if (!dbState.hidden_memo_suggestions.includes(val)) {
+              dbState.hidden_memo_suggestions.push(val);
+              await saveState();
+            }
+            renderList();
+          });
+        });
+        const restoreBtn = document.getElementById("memo-restore-hidden");
+        if (restoreBtn) {
+          restoreBtn.addEventListener("mousedown", async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!confirm("숨긴 자동완성 단어를 모두 다시 표시할까요?")) return;
+            dbState.hidden_memo_suggestions = [];
+            await saveState();
+            renderList();
+          });
+        }
       };
 
       inp.addEventListener("focus", renderList);
@@ -7108,9 +7149,10 @@
     }
 
 
-    const APP_VERSION = "v9.27";
+    const APP_VERSION = "v9.28";
     const WHATS_NEW_STORAGE_KEY = "ggb_last_seen_version";
     const WHATS_NEW_NOTES = [
+      "<strong>메모 자동완성 숨기기(×)</strong>: 내용/메모 초성 자동완성에서 안 쓰는 단어를 × 버튼으로 숨기고, 필요 시 한 번에 복원 가능",
       "<strong>프리미엄 네이비 · 슬레이트 디자인</strong>: 눈이 편한 저채도 색상과 달력 오늘/선택일/예정/완료 구분 강화",
       "<strong>드래그 순서 변경</strong>: 통장·카드·수입/지출 항목 순서를 마우스/터치(⋮⋮)로 끌어다 놓으면 자동 저장",
       "<strong>편의 기능 개선</strong>: 드래그 이동 플로팅 계산기(키보드 지원), 체크카드 선택 시 사용기간·결제일 자동 숨김",
