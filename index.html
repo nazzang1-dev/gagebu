@@ -726,7 +726,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>내맘대로 전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v9.28</span></h1>
+    <h1>내맘대로 전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v9.29</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 가계부 사용방법</button>
@@ -1373,11 +1373,13 @@
           <button type="submit" id="anniv-submit-btn" class="btn-secondary" style="margin-left:auto;">기념일 등록</button>
         </div>
       </form>
-      <div style="display:flex; justify-content:center; align-items:center; gap:10px; margin:10px 0; position:relative;">
-        <button type="button" id="anniv-prev-year" class="btn-secondary">◀</button>
-        <strong id="anniv-year-label" style="font-size:15px;">2026 년</strong>
-        <button type="button" id="anniv-next-year" class="btn-secondary">▶</button>
-        <span id="anniv-today-label" class="muted" style="position:absolute; right:0;"></span>
+      <div style="display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:8px 14px; margin:10px 0;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button type="button" id="anniv-prev-year" class="btn-secondary">◀</button>
+          <strong id="anniv-year-label" style="font-size:15px;">2026 년</strong>
+          <button type="button" id="anniv-next-year" class="btn-secondary">▶</button>
+        </div>
+        <span id="anniv-today-label" class="muted" style="font-size:12px;"></span>
       </div>
       <div style="background:var(--surface-soft); border:1px solid var(--border); border-bottom:0; border-radius:8px 8px 0 0; text-align:center; font-weight:700; padding:6px; color:var(--header-blue);">생일 · 기념일 리스트</div>
       <table class="data-table" style="margin-top:0;">
@@ -3101,11 +3103,10 @@
                   </td>
                   <th id="st-card-payday-th" style="text-align:center;">결제일</th>
                   <td id="st-card-payday-td">
-                    <select id="st-card-payday-sel" style="width:85px;">
+                    <select id="st-card-payday-sel" style="width:95px;">
                       <option value="">선택</option>
                       ${payDayOpts}
                     </select>
-                    <input type="number" id="st-card-payday" min="1" max="31" style="width:65px; text-align:right;" /> 일
                   </td>
                 </tr>
                 <tr id="st-card-period-row">
@@ -3184,9 +3185,8 @@
 
         const cardTypeEl = document.getElementById("st-card-type");
         const payDaySelEl = document.getElementById("st-card-payday-sel");
-        const payDayEl = document.getElementById("st-card-payday");
         const periodFieldIds = [
-          "st-card-payday-sel", "st-card-payday",
+          "st-card-payday-sel",
           "st-card-gen-sm", "st-card-gen-sd", "st-card-gen-em", "st-card-gen-ed",
           "st-card-cash-sm", "st-card-cash-sd", "st-card-cash-em", "st-card-cash-ed",
         ];
@@ -3209,7 +3209,6 @@
           document.getElementById("st-card-active").value = "1";
           document.getElementById("st-card-bank").value = "";
           payDaySelEl.value = "";
-          payDayEl.value = "";
           document.getElementById("st-card-gen-sm").value = "-1";
           document.getElementById("st-card-gen-sd").value = "1";
           document.getElementById("st-card-gen-em").value = "-1";
@@ -3226,13 +3225,6 @@
         cardTypeEl.addEventListener("change", toggleCheckCardFields);
         document.getElementById("st-card-preset").addEventListener("change", (e) => {
           if (e.target.value) document.getElementById("st-card-name").value = e.target.value;
-        });
-        payDaySelEl.addEventListener("change", () => {
-          if (payDaySelEl.value) payDayEl.value = payDaySelEl.value;
-        });
-        payDayEl.addEventListener("input", () => {
-          const v = Number(payDayEl.value);
-          payDaySelEl.value = v >= 1 && v <= 31 ? String(v) : "";
         });
         document.getElementById("st-card-cancel").addEventListener("click", resetCardForm);
         document.getElementById("st-card-filter-active").addEventListener("click", () => {
@@ -3254,7 +3246,6 @@
             document.getElementById("st-card-active").value = card.active === false ? "0" : "1";
             document.getElementById("st-card-bank").value = card.settlement_account_id || "";
             const pd = card.payment_day ? String(card.payment_day) : "";
-            payDayEl.value = pd;
             payDaySelEl.value = pd;
             document.getElementById("st-card-start").value = card.starts_on || "";
             document.getElementById("st-card-gen-sm").value = String(cyc.gen[0]);
@@ -3296,7 +3287,7 @@
           const isActive = document.getElementById("st-card-active").value === "1";
           const bankId = document.getElementById("st-card-bank").value || null;
           const bankAcc = bankId ? dbState.accounts.find((a) => a.id === bankId) : null;
-          const rawPayDay = Number(payDayEl.value);
+          const rawPayDay = Number(payDaySelEl.value);
           const paymentDay = isCheck ? null : (rawPayDay >= 1 && rawPayDay <= 31 ? rawPayDay : null);
           const cardStartsOn = document.getElementById("st-card-start")?.value || null;
           const clampDay = (v, def) => {
@@ -7149,9 +7140,10 @@
     }
 
 
-    const APP_VERSION = "v9.28";
+    const APP_VERSION = "v9.29";
     const WHATS_NEW_STORAGE_KEY = "ggb_last_seen_version";
     const WHATS_NEW_NOTES = [
+      "<strong>화면 정리</strong>: 신용카드 설정 결제일 선택 단일화, 모바일 기념일 연도·Today 겹침 수정",
       "<strong>메모 자동완성 숨기기(×)</strong>: 내용/메모 초성 자동완성에서 안 쓰는 단어를 × 버튼으로 숨기고, 필요 시 한 번에 복원 가능",
       "<strong>프리미엄 네이비 · 슬레이트 디자인</strong>: 눈이 편한 저채도 색상과 달력 오늘/선택일/예정/완료 구분 강화",
       "<strong>드래그 순서 변경</strong>: 통장·카드·수입/지출 항목 순서를 마우스/터치(⋮⋮)로 끌어다 놓으면 자동 저장",
