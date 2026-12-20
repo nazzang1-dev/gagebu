@@ -56,13 +56,15 @@
     }
     .blue-banner h1 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .blue-banner .btn-secondary {
-      background: rgba(255, 255, 255, 0.14);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      backdrop-filter: blur(4px);
+      background: #ffffff;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
     }
     .blue-banner .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.24);
+      background: #e2e8f0;
+      border-color: #94a3b8;
+      color: #0f172a;
     }
     .badge-offline {
       font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
@@ -715,7 +717,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>내맘대로 전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v9.26</span></h1>
+    <h1>내맘대로 전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v9.27</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 가계부 사용방법</button>
@@ -1006,10 +1008,10 @@
               </thead>
               <tbody id="rules-tbody"></tbody>
             </table>
-            <div id="rules-bank-warn" style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">
+            <div id="rules-bank-warn" style="color:var(--red); font-size:11.5px; line-height:1.5; margin-top:10px; word-break:keep-all;">
               지갑/통장고정지출에 적금,보험,대출상환 고정지출을 설정하지 마세요..통계와 잔액이 틀려집니다..<br/>
               보험,적금,대출상환은 상단에 [적금 고정납입] [보험 고정납입] [대출 고정상환] 를 클릭하여 설정하세요.<br/>
-              대출고정이자납부도 상단의 [대출 고정상환] 탭에서 함께 설정하세요. (통장/카드설정에서 등록한 모든 대출은 자동으로 표시됩니다.)
+              대출고정이자납부도 상단의 [대출 고정상환] 탭에서 함께 설정하세요. (통장/카드설정에서 등록한 모든 대출은 자동 표시됩니다.)
             </div>
             <div id="rules-card-warn" class="hidden" style="color:var(--red); font-size:12px; line-height:1.5; margin-top:10px;">
               적립이 되지 않는 보장성 보험이나 정기적으로 결제되는 통신요금 등을 등록하는 곳입니다.<br/>
@@ -7106,7 +7108,7 @@
     }
 
 
-    const APP_VERSION = "v9.26";
+    const APP_VERSION = "v9.27";
     const WHATS_NEW_STORAGE_KEY = "ggb_last_seen_version";
     const WHATS_NEW_NOTES = [
       "<strong>프리미엄 네이비 · 슬레이트 디자인</strong>: 눈이 편한 저채도 색상과 달력 오늘/선택일/예정/완료 구분 강화",
@@ -7404,7 +7406,7 @@
   <div id="whatsnew-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="업데이트 안내">
     <div class="modal-content" style="width:min(480px, 94vw);">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--border);">
-        <h3 style="margin:0; font-size:16px; color:var(--header-blue);">🎉 업데이트 안내 (<span id="whatsnew-ver">v9.26</span>)</h3>
+        <h3 style="margin:0; font-size:16px; color:var(--header-blue);">🎉 업데이트 안내 (<span id="whatsnew-ver">v9.27</span>)</h3>
         <button type="button" id="whatsnew-close-x" class="btn-secondary" style="padding:2px 8px;">X</button>
       </div>
       <p class="muted" style="margin:0 0 10px;">내맘대로 전문가계부가 최신 버전으로 업데이트되었습니다.</p>
