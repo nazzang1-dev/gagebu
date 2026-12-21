@@ -726,7 +726,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>내맘대로 전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v9.29</span></h1>
+    <h1>내맘대로 전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v9.30</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 가계부 사용방법</button>
@@ -5675,6 +5675,7 @@
 
       const getSuggestions = (query) => {
         const curType = document.getElementById("tx-type-input").value || "지출작성";
+        const isCurIncome = curType === "수입작성";
         const hiddenSet = new Set(dbState.hidden_memo_suggestions || []);
         const q = query.trim().toLowerCase();
         const stats = new Map();
@@ -5683,16 +5684,43 @@
           if (!m || m === "-" || hiddenSet.has(m)) continue;
           const score = matchQuery(m, q);
           if (!score) continue;
-          const prev = stats.get(m) || { count: 0, sameType: 0, lastDate: "", score };
+          const prev = stats.get(m) || { count: 0, sameType: 0, lastDate: "", score, catDate: "", catTypeMatch: -1, maj: "", min: "" };
           prev.count += 1;
           if (tx.type === curType) prev.sameType += 1;
           if ((tx.date || "") > prev.lastDate) prev.lastDate = tx.date || "";
+          if (tx.major_category) {
+            const txIsIncome = tx.type === "수입작성";
+            const typeRank = tx.type === curType ? 2 : (txIsIncome === isCurIncome && (tx.type === "지출작성" || tx.type === "카드사용") ? 1 : 0);
+            const dt = tx.date || "";
+            if (typeRank > prev.catTypeMatch || (typeRank === prev.catTypeMatch && dt >= prev.catDate)) {
+              prev.catTypeMatch = typeRank;
+              prev.catDate = dt;
+              prev.maj = tx.major_category;
+              prev.min = tx.minor_category || "";
+            }
+          }
           stats.set(m, prev);
         }
         return [...stats.entries()]
           .sort((a, b) => (b[1].score - a[1].score) || (b[1].sameType - a[1].sameType) || (b[1].lastDate.localeCompare(a[1].lastDate)) || (b[1].count - a[1].count))
           .slice(0, 12)
-          .map(([text, st]) => ({ text, count: st.count }));
+          .map(([text, st]) => ({ text, count: st.count, maj: st.catTypeMatch > 0 ? st.maj : "", min: st.catTypeMatch > 0 ? st.min : "" }));
+      };
+
+      const applySuggestedItem = (el) => {
+        inp.value = el.dataset.val;
+        const maj = el.dataset.maj || "";
+        const min = el.dataset.min || "";
+        const majSel = document.getElementById("tx-major-cat");
+        const minSel = document.getElementById("tx-minor-cat");
+        if (maj && majSel && [...majSel.options].some((o) => o.value === maj)) {
+          majSel.value = maj;
+          if (typeof syncTxMinorCategories === "function") syncTxMinorCategories();
+          if (min && minSel && [...minSel.options].some((o) => o.value === min)) {
+            minSel.value = min;
+          }
+        }
+        listEl.classList.add("hidden");
       };
 
       const renderList = () => {
@@ -5711,7 +5739,10 @@
         }
         const rowsHtml = items.map((it, idx) => {
           const esc = it.text.replace(/"/g, "&quot;");
-          return `<div class="memo-suggest-item" data-idx="${idx}" data-val="${esc}"><span>${it.text}</span><span style="display:flex; align-items:center; gap:6px;"><span class="muted">${it.count}회</span><button type="button" class="memo-hide-btn" data-hide="${esc}" title="자동완성에서 숨기기">×</button></span></div>`;
+          const escMaj = (it.maj || "").replace(/"/g, "&quot;");
+          const escMin = (it.min || "").replace(/"/g, "&quot;");
+          const catHint = it.maj ? ` <small class="muted" style="font-weight:400;">(${it.maj}${it.min ? "·" + it.min : ""})</small>` : "";
+          return `<div class="memo-suggest-item" data-idx="${idx}" data-val="${esc}" data-maj="${escMaj}" data-min="${escMin}"><span>${it.text}${catHint}</span><span style="display:flex; align-items:center; gap:6px;"><span class="muted">${it.count}회</span><button type="button" class="memo-hide-btn" data-hide="${esc}" title="자동완성에서 숨기기">×</button></span></div>`;
         }).join("") || '<div style="padding:8px 10px; font-size:12px;" class="muted">표시할 자동완성 항목이 없습니다.</div>';
         const footerHtml = hiddenCount > 0
           ? `<div class="memo-suggest-footer"><span>숨긴 단어 ${hiddenCount}개</span><button type="button" id="memo-restore-hidden" class="btn-secondary" style="padding:1px 6px; font-size:11px;">모두 복원</button></div>`
@@ -5722,8 +5753,7 @@
           el.addEventListener("mousedown", (e) => {
             if (e.target.closest(".memo-hide-btn")) return;
             e.preventDefault();
-            inp.value = el.dataset.val;
-            listEl.classList.add("hidden");
+            applySuggestedItem(el);
           });
         });
         listEl.querySelectorAll(".memo-hide-btn").forEach((btn) => {
@@ -5772,8 +5802,7 @@
           rows.forEach((r, i) => r.classList.toggle("active", i === activeIdx));
         } else if (e.key === "Enter" && activeIdx >= 0) {
           e.preventDefault();
-          inp.value = rows[activeIdx].dataset.val;
-          listEl.classList.add("hidden");
+          applySuggestedItem(rows[activeIdx]);
         } else if (e.key === "Escape") {
           listEl.classList.add("hidden");
         }
@@ -7140,9 +7169,10 @@
     }
 
 
-    const APP_VERSION = "v9.29";
+    const APP_VERSION = "v9.30";
     const WHATS_NEW_STORAGE_KEY = "ggb_last_seen_version";
     const WHATS_NEW_NOTES = [
+      "<strong>자동완성 대·소항목 자동 연동</strong>: 내용/메모 자동완성에서 이전 내역을 선택하면 당시 사용했던 대·소항목이 자동으로 선택됩니다.",
       "<strong>화면 정리</strong>: 신용카드 설정 결제일 선택 단일화, 모바일 기념일 연도·Today 겹침 수정",
       "<strong>메모 자동완성 숨기기(×)</strong>: 내용/메모 초성 자동완성에서 안 쓰는 단어를 × 버튼으로 숨기고, 필요 시 한 번에 복원 가능",
       "<strong>프리미엄 네이비 · 슬레이트 디자인</strong>: 눈이 편한 저채도 색상과 달력 오늘/선택일/예정/완료 구분 강화",
