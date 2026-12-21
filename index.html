@@ -726,7 +726,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>내맘대로 전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v9.33</span></h1>
+    <h1>내맘대로 전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v9.34</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 가계부 사용방법</button>
@@ -1641,6 +1641,47 @@
         account_id: card.settlement_account_id || null,
         account_name: card.settlement_account_raw || null,
       };
+    }
+
+    function resolveRuleToAccountId(rule) {
+      if (!rule) return null;
+      const accs = dbState.accounts || [];
+      if (rule.to_account_id && accs.some((a) => a.id === rule.to_account_id)) return rule.to_account_id;
+      const matched = accs.find((a) => a.type === rule.type && a.name === rule.name)
+        || accs.find((a) => a.name === rule.name && ["savings", "insurance", "loan"].includes(a.type));
+      if (matched) {
+        rule.to_account_id = matched.id;
+        return matched.id;
+      }
+      return rule.to_account_id || null;
+    }
+
+    function backfillSpecialRuleAccounts() {
+      let changed = false;
+      const accs = dbState.accounts || [];
+      for (const r of (dbState.recurring_rules || [])) {
+        if (["savings", "insurance", "loan"].includes(r.type) && !r.to_account_id) {
+          if (resolveRuleToAccountId(r)) changed = true;
+        }
+      }
+      const typeMap = { "적금납입": "savings", "보험납입": "insurance", "대출상환": "loan" };
+      for (const tx of (dbState.transactions || [])) {
+        const expectedAccType = typeMap[tx.type];
+        if (!expectedAccType || tx.to_account_id) continue;
+        const candNames = [tx.to_account_raw, tx.memo].map((v) => String(v || "").trim()).filter(Boolean);
+        let matched = null;
+        for (const nm of candNames) {
+          matched = accs.find((a) => a.type === expectedAccType && a.name === nm)
+            || accs.find((a) => a.name === nm && ["savings", "insurance", "loan"].includes(a.type));
+          if (matched) break;
+        }
+        if (matched) {
+          tx.to_account_id = matched.id;
+          if (!tx.to_account_raw) tx.to_account_raw = matched.name;
+          changed = true;
+        }
+      }
+      return changed;
     }
 
     function backfillCardCycles() {
@@ -4516,10 +4557,12 @@
       const amtCol = t === "loan" ? "월상환액" : "월납입액";
       const dayCol = t === "loan" ? "상환일" : "입금일";
       for (const acc of dbState.accounts.filter((a) => a.type === t && a.active !== false && !a._skipAutoRule)) {
-        const hasRule = dbState.recurring_rules.some(
+        const matchedRule = dbState.recurring_rules.find(
           (r) => r.type === t && (r.to_account_id === acc.id || r.name === acc.name)
         );
-        if (!hasRule) {
+        if (matchedRule) {
+          if (!matchedRule.to_account_id) matchedRule.to_account_id = acc.id;
+        } else {
           dbState.recurring_rules.push({
             id: newId("rule_" + t),
             type: t,
@@ -6575,7 +6618,7 @@
                   principal_amount: newPrin, interest_amount: 0, interest_included_in_expense: true,
                   major_category: null, minor_category: null,
                   from_account_id: newAccId, account_raw: accMap[newAccId] || null,
-                  to_account_id: rule.to_account_id || null, memo: rule.name || "대출상환", linked_occ_id: occ.id,
+                  to_account_id: resolveRuleToAccountId(rule), memo: rule.name || "대출상환", linked_occ_id: occ.id,
                 });
                 occ.tx_id = newPrinId;
               }
@@ -6759,7 +6802,7 @@
               id: txId, date: dt, type: "카드사용", amount: amt,
               card_id: cardObj.id, card_raw: cardObj.name,
               card_use_kind: "일시불,할부", installment_months: 1,
-              to_account_id: rule.to_account_id || null,
+              to_account_id: resolveRuleToAccountId(rule),
               from_account_id: null,
               memo: rule.name || "고정지출",
             });
@@ -6782,7 +6825,7 @@
                   major_category: null,
                   minor_category: null,
                   from_account_id: accId, account_raw: accMap[accId] || null,
-                  to_account_id: rule.to_account_id || null,
+                  to_account_id: resolveRuleToAccountId(rule),
                   memo: rule.name || "대출상환",
                   linked_occ_id: occ.id,
                 });
@@ -6811,7 +6854,7 @@
                 major_category: cats.major,
                 minor_category: cats.minor,
                 from_account_id: accId, account_raw: accMap[accId] || null,
-                to_account_id: rule.to_account_id || null,
+                to_account_id: resolveRuleToAccountId(rule),
                 memo: rule.name || "고정지출",
               });
               occ.tx_id = txId;
@@ -7191,9 +7234,10 @@
     }
 
 
-    const APP_VERSION = "v9.33";
+    const APP_VERSION = "v9.34";
     const WHATS_NEW_STORAGE_KEY = "ggb_last_seen_version";
     const WHATS_NEW_NOTES = [
+      "<strong>적금·보험·대출 입금계좌 자동 연결</strong>: 고정지출 실행 시 적금/보험/대출 계좌가 자동으로 입금계좌(+)에 연결되며, 기존 누락 내역도 자동 복구됩니다.",
       "<strong>수입작성 내역 표 정리</strong>: 수입작성 내역 표에서 불필요한 소항목 열을 제거해 가독성을 높였습니다.",
       "<strong>대출상환 계좌 필터링</strong>: 대출상환 작성 시 출금계좌에는 대출계좌를 제외한 계좌만, 입금/대상계좌에는 대출계좌만 표시되도록 개선",
       "<strong>입력 폼 클릭 개선</strong>: 항목선택 빈 공간을 클릭해도 대항목 드롭다운이 열리지 않고, 선택창을 직접 클릭할 때만 열리도록 수정",
@@ -7402,7 +7446,7 @@
         if (prevSec?.password_hash) dbState.security = prevSec;
         await saveState();
       }
-      if (dedupFixedExecTransactions() || backfillFixedExecCategories() || backfillCardCycles()) {
+      if (dedupFixedExecTransactions() || backfillFixedExecCategories() || backfillCardCycles() || backfillSpecialRuleAccounts()) {
         await saveState();
       }
       if (dbState.accounts.length === 0 && dbState.categories.length === 0 && dbState.transactions.length === 0) {
