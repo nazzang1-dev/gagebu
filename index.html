@@ -359,6 +359,7 @@
     #tx-form #wrap-installment:not(.hidden) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; padding: 0; border: 0; background: transparent; }
     #tx-form #wrap-installment label { min-width: 0; }
     #tx-form #wrap-installment input { width: 100%; min-width: 0; box-sizing: border-box; }
+    #entry-table-wrap th, #entry-table-wrap td { white-space: nowrap; }
     input, select {
       padding: 5px 8px;
       border: 1px solid var(--border);
@@ -759,7 +760,7 @@
   </div>
 
   <header class="blue-banner">
-    <h1>내맘대로 전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v9.55</span></h1>
+    <h1>내맘대로 전문가계부 <span class="badge-offline">단일 HTML · IndexedDB · 무서버 · v9.56</span></h1>
     <div style="display:flex; flex-direction:column; gap:4px; align-items:stretch;">
       <button type="button" id="btn-top-lock" class="btn-secondary" style="font-weight:700;">🔒 비밀번호 설정</button>
       <button type="button" id="btn-top-guide" class="btn-secondary" style="font-weight:700;">📖 가계부 사용방법</button>
@@ -8101,7 +8102,7 @@
     }
 
 
-    const APP_VERSION = "v9.55";
+    const APP_VERSION = "v9.56";
     const WHATS_NEW_STORAGE_KEY = "ggb_last_seen_version";
     const WHATS_NEW_NOTES = [
       "<strong>상단 요약 카드 상세보기 추가</strong>: 이번 달 총 출금예정·카드 결제예정·납부 완료 카드를 클릭하면 날짜·항목(카드)명·금액 내역과 합계를 즉시 확인할 수 있습니다.",
